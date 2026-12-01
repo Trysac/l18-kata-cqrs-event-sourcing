@@ -7,6 +7,7 @@ Phase: F1 — Event store, deciders and projections green on the KataJam suite
 - Make the repository public (sheet says public; wave rule keeps it private) (since 2026-12-01; ref odd/tasks/l18.md T11)
 - Authorize the Docker phase (since 2026-12-01; ref odd/tasks/docker-phase.md D1-D4)
 - Confirm or overrule the `revisable-por-miguel` ADRs 0002 and 0008 (since 2026-12-01; ref odd/tasks/l18.md T12)
+- Authorize the Hurl 8.1.0 download; conformance runs meanwhile on hurl-lite, ADR-0011 (since 2026-12-01; ref odd/tasks/l18.md T13)
 
 ## Blocked
 - none
