@@ -162,6 +162,8 @@ export class MemoryIdempotencyStore implements IdempotencyStore {
 export interface ChassisOptions<U extends Caller> {
   kata: string;
   architecture: string;
+  /** Read-your-writes guarantee advertised by /api/v1/meta (default "strong"). */
+  consistency?: "strong" | "eventual";
   testMode: boolean;
   clock: TestableClock;
   findActiveUser(id: string): Promise<U | null>;
@@ -364,7 +366,7 @@ export function createChassis<U extends Caller>(opts: ChassisOptions<U>): Chassi
     architecture: opts.architecture,
     specVersion: SPEC_VERSION,
     changeScenarios: opts.changeScenarios,
-    consistency: "strong",
+    consistency: opts.consistency ?? "strong",
   }));
   app.get("/metrics", async (_req, reply) => {
     reply.type("text/plain; version=0.0.4");

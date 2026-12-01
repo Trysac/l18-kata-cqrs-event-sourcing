@@ -1,0 +1,152 @@
+// Composition root of the CQRS + event-sourcing server: picks the event store (STORE=pglite|memory),
+// builds the use cases (write-side index + projector) and plugs the REST adapter and the
+// integration dispatcher. Reads are eventually consistent and say so (ADR-0012).
+//   KATAJAM_TEST_MODE=true node apps/server/main.ts      (port KATAJAM_PORT, default 21800)
+import { randomBytes } from "node:crypto";
+import { createChassis, MemoryIdempotencyStore, type Chassis } from "#shared/chassis.ts";
+import { coverSvg } from "#shared/cover.ts";
+import { appliedChangeScenarios } from "#shared/kata-config.ts";
+import { DEFAULT_TEST_CLOCK, TestableClock } from "#shared/time.ts";
+import type { EventStore } from "#eventstore/event-store.ts";
+import { MemoryEventStore } from "#eventstore/memory-event-store.ts";
+import { createUseCases, type UseCases, type User } from "#application/usecases.ts";
+import { openPgliteEventStore } from "#adapters/pg/pg-event-store.ts";
+import { registerRest } from "#adapters/rest/rest.ts";
+import { LogDispatcher, LogNotifier } from "#adapters/notifications/dispatcher.ts";
+import {
+  CapturingTransport,
+  FetchTransport,
+  WebhookNotifier,
+  type WebhookTransport,
+} from "#adapters/notifications/webhook.ts";
+
+export interface ServerOptions {
+  testMode: boolean;
+  store: "pglite" | "memory";
+  clockFixed?: string | null;
+  /** Overrides the webhook transport (tests); default: captured in test mode, fetch otherwise. */
+  webhookTransport?: WebhookTransport;
+}
+
+interface StoreHandle {
+  store: EventStore;
+  /** Test mode only: empties the log (the events table stays insert-only for rows). */
+  clear(): Promise<EventStore>;
+  close(): Promise<void>;
+}
+
+async function openStore(kind: ServerOptions["store"]): Promise<StoreHandle> {
+  if (kind === "memory") {
+    const handle: StoreHandle = {
+      store: new MemoryEventStore(),
+      clear: async () => (handle.store = new MemoryEventStore()),
+      close: async () => undefined,
+    };
+    return handle;
+  }
+  const pg = await openPgliteEventStore();
+  return {
+    store: pg.store,
+    clear: async () => {
+      await pg.raw("truncate table events, snapshots restart identity");
+      return pg.store;
+    },
+    close: () => pg.close(),
+  };
+}
+
+export async function createServer(
+  opts: ServerOptions,
+): Promise<Chassis<User> & { close(): Promise<void> }> {
+  const clock = new TestableClock(opts.testMode ? (opts.clockFixed ?? DEFAULT_TEST_CLOCK) : null);
+  const handle = await openStore(opts.store);
+  const build = async (store: EventStore) => {
+    const next = createUseCases({
+      store,
+      clock,
+      ids: { next: (prefix) => `${prefix}_${randomBytes(6).toString("hex")}` },
+      secrets: { generate: () => randomBytes(32).toString("hex") },
+      cover: coverSvg,
+    });
+    await next.start();
+    return next;
+  };
+  // the test reset swaps in fresh use cases; the adapters reach them through this delegate
+  let current = await build(handle.store);
+  const uc = new Proxy({} as UseCases, {
+    get: (_target, key) => current[key as keyof UseCases],
+  });
+
+  const idempotency = new MemoryIdempotencyStore();
+  // test mode captures webhook deliveries instead of sending them (CS3)
+  const captured = new CapturingTransport();
+  const webhooks = new WebhookNotifier(
+    (event) => uc.webhookTargets(event),
+    opts.webhookTransport ?? (opts.testMode ? captured : new FetchTransport()),
+  );
+  // CS5 (I9): the idempotency cache is a projection; pseudonymize it on ParticipantDeleted
+  const cachePseudonymizer = {
+    async notify(event: Record<string, unknown>) {
+      if (event.type !== "dev.katajam.teams.ParticipantDeleted.v1") return;
+      const data = event.data as { participantId: string; pseudonym: string };
+      await idempotency.pseudonymize(data.participantId, data.pseudonym);
+    },
+  };
+  // a fresh process starts at the head: past events were delivered by the previous one
+  const dispatcher = new LogDispatcher(
+    uc,
+    [cachePseudonymizer, new LogNotifier(), webhooks],
+    (await uc.events(0)).length,
+  );
+
+  const chassis = createChassis<User>({
+    kata: "l18-kata-cqrs-event-sourcing",
+    architecture: "cqrs-event-sourcing",
+    consistency: "eventual",
+    testMode: opts.testMode,
+    clock,
+    changeScenarios: appliedChangeScenarios(),
+    findActiveUser: (id) => uc.findUser(id),
+    idempotency: () => idempotency,
+    reset: async () => {
+      await dispatcher.dispatch().catch(() => undefined);
+      current.close();
+      idempotency.clear();
+      captured.clear();
+      current = await build(await handle.clear());
+      dispatcher.rewind(0);
+    },
+    events: (after) => uc.events(after),
+    fingerprint: () => uc.fingerprint(),
+  });
+  registerRest(chassis, uc);
+  if (opts.testMode)
+    chassis.app.get("/__test__/webhook-deliveries", async () => ({ data: captured.deliveries }));
+  chassis.app.addHook("onResponse", async () => {
+    // a failed run leaves the cursor before its event; the next dispatch retries it
+    await dispatcher.dispatch().catch((e: unknown) => console.error("dispatch failed", e));
+  });
+  return {
+    ...chassis,
+    close: async () => {
+      await chassis.app.close();
+      current.close();
+      await handle.close();
+    },
+  };
+}
+
+if (import.meta.main) {
+  const port = Number(process.env.KATAJAM_PORT ?? 21800);
+  const testMode = process.env.KATAJAM_TEST_MODE === "true";
+  const store = process.env.STORE === "memory" ? "memory" : "pglite";
+  const server = await createServer({
+    testMode,
+    store,
+    clockFixed: process.env.KATAJAM_CLOCK_FIXED ?? null,
+  });
+  await server.listen(port);
+  console.log(
+    `l18 cqrs-es server on http://127.0.0.1:${port} (store: ${store}, test mode: ${testMode})`,
+  );
+}
