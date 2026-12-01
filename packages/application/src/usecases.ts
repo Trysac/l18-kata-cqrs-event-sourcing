@@ -16,7 +16,7 @@ import {
   type CreateJamInput,
   type Jam,
 } from "#domain/jam.ts";
-import { deleteParticipant, issueDemoIdentity } from "#domain/participant.ts";
+import { deleteParticipant, eraseParticipantData, issueDemoIdentity } from "#domain/participant.ts";
 import { putSubmission, type PutSubmissionInput } from "#domain/submission.ts";
 import {
   addMember,
@@ -26,7 +26,7 @@ import {
   removeMember,
   type Team,
 } from "#domain/team.ts";
-import { instant, isoSecond } from "#domain/time.ts";
+import { instant, isoFull, isoSecond } from "#domain/time.ts";
 import { encode, upcast } from "#domain/upcasting.ts";
 import type { EventStore, NewEvent, StoredEvent } from "#eventstore/event-store.ts";
 import { upcastingStore } from "#eventstore/upcasting-store.ts";
@@ -34,7 +34,16 @@ import { Projector } from "#projections/projector.ts";
 import { createReadModel, PROJECTIONS, type ReadModel } from "#projections/read-model.ts";
 import { authorize } from "./authorization.ts";
 import { toIntegration } from "./integration.ts";
-import type { Clock, Hasher, IdGenerator, Page, SecretGenerator, UnitContext } from "./ports.ts";
+import { personalDataStore } from "./personal-data.ts";
+import type {
+  Clock,
+  Hasher,
+  IdGenerator,
+  Page,
+  PersonalDataVault,
+  SecretGenerator,
+  UnitContext,
+} from "./ports.ts";
 import { jamView, ratingView, submissionView, type TeamView } from "./views.ts";
 import { WriteIndex } from "./write-index.ts";
 
@@ -50,6 +59,8 @@ export interface Dependencies {
   cover(title: string): string | null;
   /** Longest wait of a query for the projector (ms). */
   readWaitMs?: number;
+  /** Crypto-shredding of personal fields (ADR-0017); without it they are stored in clear. */
+  vault?: PersonalDataVault;
 }
 
 export interface WebhookInput {
@@ -76,7 +87,7 @@ const nodeHasher: Hasher = {
 export function createUseCases(d: Dependencies) {
   const { clock, ids } = d;
   // readers only ever see current schemas (ADR-0016)
-  const store = upcastingStore(d.store, upcast);
+  const store = upcastingStore(d.vault ? personalDataStore(d.store, d.vault) : d.store, upcast);
   const hasher = d.hasher ?? nodeHasher;
   const waitMs = d.readWaitMs ?? 2000;
   const index = new WriteIndex();
@@ -333,7 +344,13 @@ export function createUseCases(d: Dependencies) {
         }
         const pseudonym = `deleted-${hasher.sha256Hex(id).slice(0, 8)}`;
         const deleted = deleteParticipant({ actor, pseudonym, now }, target);
-        await commit(ctx, actor.id, [...leaves, ...deleted]);
+        const erasure = d.vault ? eraseParticipantData({ actor, participantId: id, now }) : [];
+        await commit(ctx, actor.id, [...leaves, ...deleted, ...erasure]);
+        if (d.vault) {
+          // the key goes after the audit is durable; the rebuild then folds `[erased]`
+          d.vault.erase(id, isoFull(now));
+          await projector.rebuild();
+        }
       });
     },
 
