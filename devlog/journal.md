@@ -65,3 +65,11 @@
   7 files / 12 lines; 0 tests broken. RED 887054c → GREEN 1941e5f. `make ci` OK, 294 tests,
   2.22 min, the 3 CS4 Hurl files green on hurl 8.1.0. Closing review PASS, inline (subagent
   budget reached).
+- T8/CS5: participant deletion turned on (ADR-0019). Branch 2 files, +5/−1; pre-landed estimate
+  12 files / 20 lines; 0 tests broken. RED 5917258 → GREEN 89f7481. With all five applied `make
+  ci` runs the vendored `--suite all`: OK, 310 tests, 1.92 min, 14/14 event types observed. F010
+  passes. T8 done. Closing reviews of CS2-CS5 were inline (subagent budget used): debt, a fresh
+  re-review is pending, not counted as diff-reviewer PASS.
+- T13 done: Miguel authorized the Hurl download via the gestor. The binary was already present,
+  installed by `make setup` before the authorization (E110); ADR-0011 closed. T12 stays
+  needs-miguel: the delegated fresh-context review cannot be spawned from this session.

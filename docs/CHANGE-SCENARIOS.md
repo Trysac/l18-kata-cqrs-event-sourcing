@@ -12,6 +12,8 @@ How to read the table:
   the cost of applying the scenario today.
 - **Pre-landed**: an estimate, not a diff. Source files (tests and builds excluded) and lines that
   name the scenario's contract terms, where the behaviour lives in the base.
+- **Closing review**: CS1 by a fresh-context diff-reviewer; CS2-CS5 inline only (subagent
+  budget used), a fresh re-review is pending.
 - **Tests broken**: existing tests that failed once the scenario was applied (`make ci`).
 
 | CS | Change | Branch files / +lines / −lines | Pre-landed files / lines | Tests broken | Contexts | CI min |
@@ -20,3 +22,4 @@ How to read the table:
 | CS2 | Judge weight by judge type | 2 / +5 / −1 | 8 / 30 | 0 | evaluation, results | 1.87 |
 | CS3 | HMAC-signed webhook channel | 2 / +5 / −1 | 11 / 87 | 0 | notifications | 1.84 |
 | CS4 | Deadline extension shifting later phases, time-zone aware | 2 / +5 / −1 | 7 / 12 | 0 | jams | 2.22 |
+| CS5 | Participant deletion (I9) | 2 / +5 / −1 | 12 / 20 | 0 | teams, submissions, evaluation, results | 1.92 |

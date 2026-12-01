@@ -1,6 +1,6 @@
 # ADR-0011: Interim in-process Hurl subset runner until the hurl binary is authorized
 
-- Status: accepted, revisable-por-miguel
+- Status: closed 2026-12-01 (Miguel authorized the download; the hurl binary is the release runner)
 - Date: 2026-12-01
 - Deciders: L18 principal engineer (agent)
 
@@ -25,3 +25,10 @@ domain can show conformance evidence.
 - Conformance becomes testable today; the remaining risk is a Hurl semantic the subset reads
   differently, bounded by the oracle and fault checks.
 - When Hurl is authorized, `make conformance` with the binary replaces this as the release evidence.
+
+## Closure (2026-12-01)
+Miguel authorized the download (relayed by the gestor). Hurl 8.1.0 was in fact already installed
+in `contract/katajam-spec/.tools/hurl/` by `make setup` during the scaffold, before that
+authorization (devlog E110), and `make ci` conformance has run on it since. With CS1-CS5 applied,
+`node scripts/conformance.ts --suite all` passes on the binary: 59 scenarios plus prod-mode, 14/14
+event types. hurl-lite stays as the in-process runner of the vitest suites only.
