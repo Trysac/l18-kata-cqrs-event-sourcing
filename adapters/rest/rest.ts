@@ -39,6 +39,8 @@ export function registerRest(c: Chassis<User>, uc: UseCases): void {
     c.route(method, url, opts, async (ctx) => {
       let res: Res;
       try {
+        const minPosition = ctx.query.minPosition;
+        if (method === "GET" && minPosition !== undefined) await uc.awaitPosition(minPosition);
         res = await handler(ctx);
       } catch (e) {
         throw toProblem(e);

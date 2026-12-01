@@ -65,6 +65,7 @@ export interface WebhookTarget {
 
 const EVENT_TYPE = /^dev\.katajam\.[a-z]+\.[A-Za-z]+\.v1$/;
 const TEAMS_OPEN: readonly Phase[] = ["registration", "running"];
+const MIN_POSITION_WAIT_MS = 2_000;
 const PAGE = 1000;
 const nodeHasher: Hasher = {
   sha256Hex: (text) => createHash("sha256").update(text).digest("hex"),
@@ -208,6 +209,16 @@ export function createUseCases(d: Dependencies) {
 
     close(): void {
       projector.stop();
+    },
+
+    /**
+     * `?minPosition=` (SPEC §6, ADR-0004): waits up to 2 s for the read model to reach the
+     * position; the caller reads X-Projection-Position to know whether it got there.
+     */
+    async awaitPosition(raw: string): Promise<void> {
+      if (!/^\d+$/.test(raw))
+        throw invalid("/minPosition", "minPosition must be a non-negative integer");
+      await projector.waitFor(Number(raw), MIN_POSITION_WAIT_MS);
     },
 
     /** Global position the read model has reached (X-Projection-Position). */
