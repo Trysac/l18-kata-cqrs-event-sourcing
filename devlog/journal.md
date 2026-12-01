@@ -24,3 +24,8 @@
 - E3 retro BLOCK closed on fix/read-your-writes: RED f8e28be → GREEN ae47df6 (`?minPosition=` waits
   ≤ 2 s on GET, 400 at /minPosition otherwise); read model in memory recorded as ADR-0015
   (revisable-por-miguel) with SPEC §6 amended. `make ci` OK, 191 tests. Closing diff-reviewer PASS.
+- T6/F007: RatingCast v2 (scores as an ordered key/value list) with a pure upcaster and a store
+  decorator (ADR-0016, revisable-por-miguel). The frozen v1 corpus (24 events, sha256-pinned) still
+  publishes the final results the v1 code computed. RED eb95cb0, amended c1e7a6e (E107: the
+  decider keeps the record pinned by ballot.test.ts; commit encodes to v2) → GREEN 8c91bdd.
+  `make ci` OK, 201 tests. Closing diff-reviewer PASS.

@@ -2,6 +2,7 @@
 import { forbidden, notFound, rejected } from "./errors.ts";
 import {
   AI_USAGE_KEY,
+  scoreRecord,
   PHASES,
   streams,
   type Actor,
@@ -36,7 +37,7 @@ export function evolveBallot(s: BallotState, e: BallotEvent): BallotState {
         rating: {
           raterRole: e.data.raterRole,
           weight: e.data.weight,
-          scores: e.data.scores,
+          scores: scoreRecord(e.data.scores),
           createdAt: s.rating?.createdAt ?? at,
           updatedAt: at,
         },

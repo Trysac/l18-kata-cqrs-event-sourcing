@@ -1,7 +1,7 @@
 // Published language (spec asyncapi/, ADR-0010): store events are translated into CloudEvents 1.0
 // with only the fields of the public schema. Internal events (participant registration, judge
 // type, conflicts, webhooks) are never published.
-import type { Schedule } from "#domain/events.ts";
+import { scoreRecord, type Schedule, type Scores } from "#domain/events.ts";
 import { isoSecond } from "#domain/time.ts";
 import type { StoredEvent } from "#eventstore/event-store.ts";
 
@@ -80,7 +80,12 @@ const MAPPINGS: Record<string, Mapping> = {
   RatingCast: {
     context: "evaluation",
     subject: by("submissionId"),
-    data: pick("submissionId", "jamSlug", "raterId", "raterRole", "weight", "scores", "replaced"),
+    // the public schema keeps scores as a record; the store's v2 list is internal (ADR-0016)
+    data: (d) => ({
+      ...pick("submissionId", "jamSlug", "raterId", "raterRole", "weight")(d),
+      scores: scoreRecord(d.scores as Scores),
+      replaced: d.replaced,
+    }),
   },
   RatingWithdrawn: {
     context: "evaluation",
