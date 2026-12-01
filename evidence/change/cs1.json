@@ -1,0 +1,33 @@
+{
+  "scenario": "CS1",
+  "filesTouched": 4,
+  "linesAdded": 103,
+  "linesDeleted": 1,
+  "testsBroken": 0,
+  "contextsTouched": [
+    "jams",
+    "evaluation",
+    "results"
+  ],
+  "ciMinutes": 1.67,
+  "branchFiles": [
+    "docs/adr/0019-change-scenarios-pre-landed.md",
+    "kata.config.json",
+    "test/change-scenarios/cs1.test.ts",
+    "test/change-scenarios/support.ts"
+  ],
+  "preLanded": {
+    "note": "estimate (ADR-0019): source files and lines naming the scenario's contract terms",
+    "names": [
+      "aiUsageCriterion",
+      "ai-usage",
+      "reserved-criterion-key"
+    ],
+    "files": [
+      "packages/application/src/views.ts",
+      "packages/domain/src/events.ts",
+      "packages/domain/src/jam.ts"
+    ],
+    "matchingLines": 7
+  }
+}

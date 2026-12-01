@@ -47,3 +47,9 @@
   server), enforced by `core-is-node-free` and `viewer-runs-the-core-only`. RED 127d4a3 → GREEN
   dabe667. `make ci` OK, 268 tests; `make viewer` 694,877 bytes. Checked in the browser on 21820.
   Closing diff-reviewer PASS.
+- T8/CS1: the CS behaviour was built with the base against the full spec-v1.0.0 contract, so
+  each `change/csN` branch turns its scenario on in `kata.config.json` and measures it
+  (ADR-0019, revisable-por-miguel; `scripts/measure-change.ts` → `evidence/change/csN.json`).
+  CS1: 4 files, +103/−1 on the branch; pre-landed estimate 3 files / 7 lines; 0 tests broken.
+  RED e9a581b → GREEN f41d410. `make ci` OK, 275 tests, CS1 Hurl files green on hurl 8.1.0.
+  Closing diff-reviewer PASS (Low: NaN on binary numstat rows, fixed).
