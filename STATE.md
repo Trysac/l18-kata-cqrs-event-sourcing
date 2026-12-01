@@ -1,6 +1,6 @@
 # Kata CQRS + event sourcing — state
 
-Last update: 2026-12-01 (F005 extensions green: 185 tests, lines 93.98 %, first full `make ci` OK, ADR-0014; E3 retro review BLOCK being fixed)
+Last update: 2026-12-01 (E3 retro BLOCK closed: `?minPosition=` wait, ADR-0015; make ci OK, 191 tests, lines 94 %)
 Phase: F1 — Event store, deciders and projections green on the KataJam suite
 
 ## Waiting on Miguel
@@ -13,7 +13,6 @@ Phase: F1 — Event store, deciders and projections green on the KataJam suite
 - none
 
 ## Next step
-- fix/read-your-writes: `?minPosition=` wait (SPEC §6) and the read-model storage deviation (E3 retro BLOCK).
 - T6: upcasting corpus and crypto-shredding (F007, F008).
 
 ## Blocks
