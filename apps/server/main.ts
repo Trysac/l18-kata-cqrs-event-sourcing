@@ -2,7 +2,7 @@
 // builds the use cases (write-side index + projector) and plugs the REST adapter and the
 // integration dispatcher. Reads are eventually consistent and say so (ADR-0012).
 //   KATAJAM_TEST_MODE=true node apps/server/main.ts      (port KATAJAM_PORT, default 21800)
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { createChassis, MemoryIdempotencyStore, type Chassis } from "#shared/chassis.ts";
 import { coverSvg } from "#shared/cover.ts";
 import { appliedChangeScenarios } from "#shared/kata-config.ts";
@@ -74,6 +74,7 @@ export async function createServer(
       ids: { next: (prefix) => `${prefix}_${randomBytes(6).toString("hex")}` },
       secrets: { generate: () => randomBytes(32).toString("hex") },
       cover: coverSvg,
+      hasher: { sha256Hex: (text) => createHash("sha256").update(text).digest("hex") },
     });
     await next.start();
     return next;
