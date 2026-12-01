@@ -32,4 +32,4 @@ memory, and replays the log from position 0 at boot. Nothing recorded that chang
 Verdict: **confirm**, revisado por agente por delegación de Miguel 2026-12-01. A fresh-context reviewer read only SPEC, the ADRs and the code.
 Notes:
 - All six checkpoints advance together on every apply (`packages/projections/src/read-model.ts`), so per-projection lag cannot diverge today: "one checkpoint per projection" is nominal.
-- A non-numeric `?minPosition=` becomes `NaN` and waits the full 2 s instead of answering 400 (`packages/application/src/usecases.ts`); follow-up.
+- `?minPosition=` is validated before any wait: a non-numeric value is rejected as invalid input (`packages/application/src/usecases.ts`, `awaitPosition`).
