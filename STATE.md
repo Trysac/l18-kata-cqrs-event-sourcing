@@ -1,6 +1,6 @@
 # Kata CQRS + event sourcing — state
 
-Last update: 2026-12-01 (F1 scaffold: tooling, SPEC, ADRs, tracking)
+Last update: 2026-12-01 (E1 event store green: memory + PGlite contract suite)
 Phase: F1 — Event store, deciders and projections green on the KataJam suite
 
 ## Waiting on Miguel
@@ -12,7 +12,7 @@ Phase: F1 — Event store, deciders and projections green on the KataJam suite
 - none
 
 ## Next step
-- E1: event store port with memory and SQL adapters, contract suite, concurrency test.
+- E2: deciders ported from the reference oracle with given/when/then tests and properties.
 
 ## Blocks
 | Block | Content | Status | Verify |
