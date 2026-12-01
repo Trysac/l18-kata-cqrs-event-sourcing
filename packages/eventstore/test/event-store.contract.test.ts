@@ -111,7 +111,12 @@ describe.each(adapters)("EventStore contract (%s)", (_name, open) => {
   it("stores disposable snapshots; deleting them loses nothing", async () => {
     await store.append("jam-1", 0, [ev("A"), ev("B")]);
     expect(await store.loadSnapshot("jam-1")).toBeNull();
-    await store.saveSnapshot({ streamId: "jam-1", streamVersion: 2, snapshotVersion: 1, state: { n: 2 } });
+    await store.saveSnapshot({
+      streamId: "jam-1",
+      streamVersion: 2,
+      snapshotVersion: 1,
+      state: { n: 2 },
+    });
     expect(await store.loadSnapshot("jam-1")).toEqual({
       streamId: "jam-1",
       streamVersion: 2,
