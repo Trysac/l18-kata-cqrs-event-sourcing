@@ -46,8 +46,8 @@ const numstat = git("diff", "--numstat", `${values.base}...HEAD`)
   .filter(Boolean)
   .map((l) => l.split("\t"))
   .filter(([, , file]) => !TRACKING.test(file!));
-const added = numstat.reduce((n, [a]) => n + Number(a), 0);
-const deleted = numstat.reduce((n, [, d]) => n + Number(d), 0);
+const added = numstat.reduce((n, [a]) => n + (Number(a) || 0), 0);
+const deleted = numstat.reduce((n, [, d]) => n + (Number(d) || 0), 0);
 
 const grep = (args: string[]): string[] => {
   try {
