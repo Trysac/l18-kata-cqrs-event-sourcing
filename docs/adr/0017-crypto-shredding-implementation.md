@@ -18,9 +18,12 @@ the audit event and what readers see after erasure.
 - `personalDataStore(inner, vault)` (application) decorates the EventStore port, under the
   upcaster: fields listed in `PERSONAL_FIELDS` (today `ParticipantRegistered.handle`) are sealed
   on append/appendBatch and opened on every read, append result and subscriber delivery. The raw
-  log only holds envelopes; the write index, projector and stream endpoint see plaintext, or
-  `[erased]` once the key is gone. The stream endpoint therefore serves opened values; this
-  supersedes the ADR-0014 note that it shows envelopes.
+  log only holds envelopes; the write index and projector see plaintext, or `[erased]` once the
+  key is gone.
+- Stream inspection (`GET /streams/{id}`, SPEC §10) reads the sealed log, never opens envelopes:
+  a live key is served as its envelope, an erased one as `[erased]` (`redactPersonal`, port
+  `isErased`), as ADR-0014 foresaw. Amended after F008 merged, which had served opened values
+  (E109).
 - Erasure (`DELETE /participants/:id`): one batch with the team leaves, `ParticipantDeleted` and
   the audit event `PersonalDataErased { participantId, erasedBy, fields, at }` (metadata actor);
   then the vault drops the wrapped key (`wrapped = null`, `erasedAt` kept) and the projector

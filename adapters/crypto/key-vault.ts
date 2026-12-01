@@ -67,6 +67,11 @@ export class KeyVault implements PersonalDataVault {
     return gcmOpen(this.unwrap(row), b(e.iv), b(e.ct), b(e.tag), e.kid).toString("utf8");
   }
 
+  isErased(e: Envelope): boolean {
+    const row = this.byKid.get(e.kid);
+    return !row || row.wrapped === null;
+  }
+
   erase(participantId: string, at: string): void {
     const row = this.byParticipant.get(participantId) ?? this.create(participantId);
     row.wrapped = null;

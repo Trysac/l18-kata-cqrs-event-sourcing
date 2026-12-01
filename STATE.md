@@ -1,6 +1,6 @@
 # Kata CQRS + event sourcing — state
 
-Last update: 2026-12-01 (F008 crypto-shredding, ADR-0017; make ci OK, 259 tests; diff-reviewer PASS)
+Last update: 2026-12-01 (E109 fix: stream inspection serves envelopes; make ci OK, 261 tests; diff-reviewer PASS)
 Phase: F1 — Event store, deciders and projections green on the KataJam suite
 
 ## Waiting on Miguel

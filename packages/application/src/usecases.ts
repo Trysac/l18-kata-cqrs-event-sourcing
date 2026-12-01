@@ -34,7 +34,7 @@ import { Projector } from "#projections/projector.ts";
 import { createReadModel, PROJECTIONS, type ReadModel } from "#projections/read-model.ts";
 import { authorize } from "./authorization.ts";
 import { toIntegration } from "./integration.ts";
-import { personalDataStore } from "./personal-data.ts";
+import { personalDataStore, redactPersonal } from "./personal-data.ts";
 import type {
   Clock,
   Hasher,
@@ -88,6 +88,8 @@ export function createUseCases(d: Dependencies) {
   const { clock, ids } = d;
   // readers only ever see current schemas (ADR-0016)
   const store = upcastingStore(d.vault ? personalDataStore(d.store, d.vault) : d.store, upcast);
+  // stream inspection never opens envelopes (SPEC §10)
+  const sealedStore = upcastingStore(d.store, upcast);
   const hasher = d.hasher ?? nodeHasher;
   const waitMs = d.readWaitMs ?? 2000;
   const index = new WriteIndex();
@@ -697,7 +699,10 @@ export function createUseCases(d: Dependencies) {
     async stream(actor: User, streamId: string) {
       authorize(actor, "stream.read");
       await serial(sync);
-      const events = await store.readStream(streamId);
+      const vault = d.vault;
+      const events = (await sealedStore.readStream(streamId)).map((e) =>
+        vault ? redactPersonal(e, vault) : e,
+      );
       if (events.length === 0) throw notFound("stream");
       return {
         streamId,
