@@ -1,0 +1,39 @@
+{
+  "measuredAt": "2026-12-01T19:38:25.549Z",
+  "runner": {
+    "os": "win32 10.0.26200",
+    "cpu": "Intel(R) Core(TM) Ultra 7 258V",
+    "vcpu": 8,
+    "memoryGb": 32,
+    "node": "v26.13.0"
+  },
+  "store": "memory",
+  "log": {
+    "events": 1001805,
+    "streams": 882000,
+    "copies": 245,
+    "seedEvents": 4089
+  },
+  "rebuild": {
+    "projection": "jam_view (the fold builds every projection; the digest covers jam_view)",
+    "ms": 3339,
+    "eventsPerSecond": 300031,
+    "digest": "a278d9bd0278ae8a821d21af2e6487f7ab7e022667f53f4b699ce2724ef0cc7d"
+  },
+  "boot": {
+    "ms": 10323,
+    "thresholdMs": 5000,
+    "overThreshold": true
+  },
+  "heapMb": 2258,
+  "snapshot": {
+    "streamEvents": 10000,
+    "every": 100,
+    "snapshotVersion": 10000,
+    "tailEvents": 0,
+    "fullFoldMs": 68.76,
+    "snapshotFoldMs": 0.59,
+    "equal": true,
+    "usedByHandlers": false
+  }
+}

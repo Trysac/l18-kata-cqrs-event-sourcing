@@ -4,7 +4,7 @@ SHELL := /bin/sh
 PNPM ?= npx -y pnpm@10.34.9
 export PNPM
 
-.PHONY: help setup doctor ci lint typecheck test mutation conformance server viewer viewer-serve report validate-manifest docker-phase
+.PHONY: help setup doctor ci lint typecheck test mutation volume metrics conformance server viewer viewer-serve report validate-manifest docker-phase
 
 help: ## List targets
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  %-20s %s\n", $$1, $$2}'
@@ -31,6 +31,12 @@ test: ## Unit, property and adapter contract tests with coverage
 
 mutation: ## StrykerJS on the deciders (several minutes; not part of make ci); report in reports/mutation/
 	VITEST_SCOPE=core $(PNPM) exec stryker run stryker.config.mjs
+
+volume: ## 1 M-event volume test in memory (about 1 min, 8 GB heap); writes evidence/volume/volume.json
+	node --max-old-space-size=8192 scripts/volume.ts
+
+metrics: ## metrics/kata-metrics.json from conformance, coverage, mutation and change evidence
+	node scripts/kata-metrics.ts
 
 conformance: ## KataJam acceptance suite (base + applied CS) on 127.0.0.1:21800/21801
 	node scripts/conformance.ts --suite all
