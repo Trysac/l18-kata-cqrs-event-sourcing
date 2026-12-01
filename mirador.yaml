@@ -2,4 +2,4 @@ schema: mirador.v1
 code: "L18"
 name: Kata CQRS + event sourcing
 phase: F6
-phase_goal: "v1.0.0 merged; tag held for a fresh closing review; publication, ADR-0019 and Docker phase wait on Miguel"
+phase_goal: "v1.0.0 released after the fresh closing review PASS; publication, ADR-0019 and Docker phase wait on Miguel"

@@ -1,6 +1,6 @@
 # Review resolution — l18-kata-cqrs-event-sourcing, 2026-12-01
 
-How each finding of the three T10 reviews was handled before the `v1.0.0` tag (held until a fresh closing review, T18).
+How each finding of the three T10 reviews was handled before the `v1.0.0` tag (tagged after the fresh closing review PASS, T18).
 
 | Review | Author | Verdict |
 |---|---|---|
@@ -20,7 +20,7 @@ in `odd/tasks/l18.md`), **accepted** (kept for the kata, no row).
 | A3 | Medium | fixed | viewer size 694,877 B; coverage 94.35 % and 5,499 lines from the regenerated metrics; seed rebuild measured with `pnpm kata es:rebuild leaderboard_live --seed` (12 ms, one run) and labelled with its command |
 | A4 | Medium | fixed | mutation row relabelled "deciders (domain)" (`stryker.config.mjs:13`) |
 | A5 | Medium | fixed (doc) | `docs/ARCHITECTURE.md` names the CLI as a second composition root; a depcruise rule for `cli/` is not added (see A10) |
-| A6 | Medium | fixed | CHANGELOG, development report, three reviews, tracking phase, task-file branch line land with T10; the `v1.0.0` tag waits for a fresh closing review (T18); empty `sessions.jsonl` / `phases.jsonl` are left empty rather than invented |
+| A6 | Medium | fixed | CHANGELOG, development report, three reviews, tracking phase, task-file branch line land with T10; the `v1.0.0` tag followed the fresh closing review PASS (T18); empty `sessions.jsonl` / `phases.jsonl` are left empty rather than invented |
 | A7 | Low | fixed | SPEC §3 unit list: `adapters/{rest,pg,crypto,notifications}`, CLI as second composition root |
 | A8 | Low | fixed | ADR-0004 status: "amended by ADR-0012, ADR-0015" |
 | A9 | Low | fixed | ADR-0012 (overruled in part), 0013, 0014, 0016 (confirmed) status lines record the delegated review |
@@ -59,6 +59,6 @@ in `odd/tasks/l18.md`), **accepted** (kept for the kata, no row).
   subagent cap (12 of 12). An independent security pass is advised before the repository goes public
   (T11).
 - The inline closing diff-review found no Critical or High finding but is recorded as debt, not
-  PASS: `v1.0.0` is tagged only after a fresh review of `16e476b..HEAD` plus SPEC (T18).
+  PASS; the fresh review of `16e476b..11d9a11` plus SPEC returned PASS on 2026-12-01 and `v1.0.0` was tagged (T18).
 - The architecture reviewer rewrote `metrics/kata-metrics.json` by running a non-existent `--check`
   flag; the regenerated numbers were kept on purpose and are the ones the README cites.

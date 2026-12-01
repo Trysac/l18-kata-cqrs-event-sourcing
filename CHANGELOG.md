@@ -3,7 +3,7 @@
 All notable changes to this kata. Versions follow semver; the KataJam contract it implements is
 pinned in `kata.config.json` (`spec-v1.0.0`).
 
-## [1.0.0] — merged 2026-12-01, tag pending a fresh closing review
+## [1.0.0] — 2026-12-01 (tagged after the fresh closing review PASS, T18)
 
 ### Added
 - Own event store over Kysely (ADR-0001, ADR-0008): insert-only `events` table with a global
