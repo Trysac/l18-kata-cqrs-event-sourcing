@@ -1,0 +1,34 @@
+{
+  "scenario": "CS2",
+  "filesTouched": 2,
+  "linesAdded": 5,
+  "linesDeleted": 1,
+  "testsBroken": 0,
+  "contextsTouched": [
+    "evaluation",
+    "results"
+  ],
+  "ciMinutes": 1.87,
+  "branchFiles": [
+    "kata.config.json",
+    "test/change-scenarios/cs2.test.ts"
+  ],
+  "preLanded": {
+    "note": "estimate (ADR-0019): source files and lines naming the scenario's contract terms",
+    "names": [
+      "judgeWeights",
+      "judgeType"
+    ],
+    "files": [
+      "adapters/rest/rest.ts",
+      "apps/replay-viewer/src/replay.ts",
+      "packages/application/src/usecases.ts",
+      "packages/application/src/views.ts",
+      "packages/domain/src/ballot.ts",
+      "packages/domain/src/events.ts",
+      "packages/domain/src/jam.ts",
+      "packages/domain/src/participant.ts"
+    ],
+    "matchingLines": 30
+  }
+}
