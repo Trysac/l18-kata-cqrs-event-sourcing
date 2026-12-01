@@ -90,7 +90,7 @@
       "spec_ref": "SPEC.md",
       "verification_cmd": "node scripts/conformance.ts --suite all",
       "steps": ["focused tests green", "make ci green"],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F011",
