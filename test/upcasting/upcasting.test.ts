@@ -5,7 +5,6 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { castRating } from "#domain/ballot.ts";
 import { CURRENT_SCHEMA, upcast } from "#domain/upcasting.ts";
 import type { StoredEvent } from "#eventstore/event-store.ts";
 import { MemoryEventStore } from "#eventstore/memory-event-store.ts";
@@ -116,35 +115,100 @@ describe("upcastingStore", () => {
   });
 });
 
-describe("castRating", () => {
-  it("emits RatingCast v2 data: scores as an ordered key/value list", () => {
-    type Args = Parameters<typeof castRating>;
-    const jam = {
-      slug: "j",
-      phase: "judging",
-      criteria: [
-        { key: "fun", name: "Fun", weight: 2 },
-        { key: "art", name: "Art", weight: 1 },
-      ],
-      judgeWeights: { staff: 2, guest: 1 },
-    } as unknown as Args[3];
-    const sub = { id: "sub_x", aiDeclaration: { used: false } } as unknown as Args[1];
-    const team = { everMembers: [] } as unknown as Args[2];
-    const { events } = castRating(
+// The decider keeps emitting the domain record (packages/domain/test/ballot.test.ts); the persisted
+// effect is what changes: a rating cast through the API is stored as RatingCast v2.
+describe("a rating cast through the API", () => {
+  const PORT = 21816;
+  const BASE = `http://127.0.0.1:${PORT}`;
+  let server: Awaited<ReturnType<typeof createServer>>;
+  async function ok(method: string, path: string, body?: unknown, bearer?: string) {
+    const headers: Record<string, string> = {};
+    if (body !== undefined) headers["content-type"] = "application/json";
+    if (bearer) headers.authorization = `Bearer ${bearer}`;
+    const res = await fetch(BASE + path, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const text = await res.text();
+    if (res.status >= 300) throw new Error(`${method} ${path} -> ${res.status} ${text}`);
+    return (text ? JSON.parse(text) : {}) as Record<string, unknown>;
+  }
+  const token = async (role: string, handle: string) =>
+    (await ok("POST", "/api/v1/auth/demo-token", { role, handle })).accessToken as string;
+  let rated: Record<string, unknown>;
+  let jude: string;
+
+  beforeAll(async () => {
+    server = await createServer({ testMode: true, store: "memory" });
+    await server.listen(PORT);
+    await ok("POST", "/__test__/reset");
+    const org = await token("organizer", "up-olga");
+    const ana = await token("participant", "up-ana");
+    jude = await token("judge", "up-jude");
+    await ok(
+      "POST",
+      "/api/v1/jams",
       {
-        actor: { id: "usr_p", role: "participant" } as Args[0]["actor"],
-        scores: { fun: 4, art: 2 },
-        now: Temporal.Instant.from("2027-03-05T00:00:00Z"),
+        slug: "up-jam",
+        title: "Upcasting",
+        theme: "Layers",
+        timeZone: "UTC",
+        aiPolicy: "allowed",
+        criteria: [
+          { key: "fun", name: "Fun", weight: 2 },
+          { key: "art", name: "Art", weight: 1 },
+        ],
+        schedule: {
+          startsAt: "2027-03-02T12:00:00Z",
+          submissionDeadline: "2027-03-04T12:00:00Z",
+          judgingEndsAt: "2027-03-08T12:00:00Z",
+        },
       },
-      sub,
-      team,
-      jam,
-      { rating: null, conflict: null },
+      org,
     );
-    expect(events[0]!.event.data.scores).toEqual([
+    await ok("POST", "/api/v1/jams/up-jam/phase-transitions", { to: "registration" }, org);
+    const team = await ok("POST", "/api/v1/jams/up-jam/teams", { name: "Strata" }, ana);
+    await ok("POST", "/__test__/clock", { now: "2027-03-03T09:00:00Z" });
+    const sub = await ok(
+      "PUT",
+      `/api/v1/jams/up-jam/teams/${team.id as string}/submission`,
+      {
+        title: "Strata",
+        buildUrl: "https://builds.example.test/strata",
+        sourceUrl: "https://code.example.test/strata",
+      },
+      ana,
+    );
+    await ok("POST", "/__test__/clock", { now: "2027-03-05T00:00:00Z" });
+    await ok("POST", "/api/v1/jams/up-jam/phase-transitions", { to: "judging" }, org);
+    rated = await ok(
+      "PUT",
+      `/api/v1/submissions/${sub.id as string}/ratings/me`,
+      { scores: { fun: 4, art: 2 } },
+      jude,
+    );
+  }, 60_000);
+  afterAll(async () => {
+    await server?.close();
+  });
+
+  it("answers with the record and stores RatingCast v2 with the ordered list", async () => {
+    expect(rated.scores).toEqual({ fun: 4, art: 2 });
+    const raw = (await server.eventStore().readAll(0)).filter((e) => e.type === "RatingCast");
+    expect(raw).toHaveLength(1);
+    expect(raw[0]!.schemaVersion).toBe(2);
+    expect(raw[0]!.data.scores).toEqual([
       { key: "art", value: 2 },
       { key: "fun", value: 4 },
     ]);
+    const mine = await ok(
+      "GET",
+      `/api/v1/submissions/${raw[0]!.data.submissionId as string}/ratings/me`,
+      undefined,
+      jude,
+    );
+    expect(mine.scores).toEqual({ fun: 4, art: 2 });
   });
 });
 
