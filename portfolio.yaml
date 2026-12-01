@@ -1,0 +1,44 @@
+# Manifest for the Portfolio Hub (doc 06 §6.1, mesh block §6 bis). Validate with
+# `make validate-manifest` (HUB_DIR defaults to ../portfolio-hub).
+schemaVersion: 1
+id: l18-kata-cqrs-event-sourcing
+title: Kata CQRS + event sourcing
+# At most 12 words.
+tagline: Replay a game jam's voting second by second, measured against CRUD
+type: developer-tool
+domains: [software-architecture, event-sourcing, api-design]
+status: beta
+featured: false
+period: { start: "2026-12", end: null }
+role: Architect and sole engineer
+stack: [typescript, nodejs, fastify, kysely, postgresql, pglite, vitest, hurl, vite]
+links:
+  demo: null
+  video: null # stays null until program phase F7 produces the video
+  caseStudy: hub
+problem: "Event sourcing is sold on auditability and time travel, and rejected on complexity, mostly without numbers. This kata builds the KataJam contract with an event-sourced write side and CQRS projections and measures it against the L13 single model."
+outcomes:
+  - "Pending: filled from make ci and metrics at release."
+evidence: []
+highlights: []
+# Private until Miguel decides (owner rule of 2026-11-21); a private entry carries no repo link.
+visibility: private
+draft: true
+commercial:
+  name: Kata CQRS + event sourcing
+  nameValidated: false
+  elevatorPitch: "Teams adopt event sourcing for audit and time travel, then pay for schema evolution and erasure. This kata shows both sides on one contract, with numbers."
+  proofs:
+    - "Same KataJam acceptance suite as the L13 single model"
+    - "Upcasting and crypto-shredding measured as change scenarios"
+  audience: "Fintech and audit-platform recruiters, senior backend engineers, teams deciding whether event sourcing is worth it"
+  differentiator: "Unlike event-sourcing samples, it shares a contract and change scenarios with a CRUD reference and publishes the cost"
+  hook: "How did the ranking look at 18:00, and what did it cost to be able to ask?"
+  keywords: [event-sourcing, cqrs, crypto-shredding, upcasting, architecture-kata]
+mesh:
+  provides: []
+  consumes: []
+  keys: []
+  resources: []
+  tech: auto
+  related: []

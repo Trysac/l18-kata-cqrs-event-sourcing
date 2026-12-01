@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "rules": "NEVER delete or edit steps/descriptions; mutate ONLY `passes` after running `verification_cmd`.",
+  "features": [
+    {
+      "id": "F001",
+      "category": "functional",
+      "description": "event store: append with expected version, readStream, readAll, snapshots, subscription (memory + SQL)",
+      "spec_ref": "SPEC.md",
+      "verification_cmd": "pnpm exec vitest run packages/eventstore",
+      "steps": ["focused tests green", "make ci green"],
+      "passes": false
+    },
+    {
+      "id": "F002",
+      "category": "functional",
+      "description": "deciders Jam, Team, Submission, Ballot, ResultSheet with given/when/then and properties",
+      "spec_ref": "SPEC.md",
+      "verification_cmd": "pnpm exec vitest run packages/domain",
+      "steps": ["focused tests green", "make ci green"],
+      "passes": false
+    },
+    {
+      "id": "F003",
+      "category": "functional",
+      "description": "projection runner, six projections, golden rebuild",
+      "spec_ref": "SPEC.md",
+      "verification_cmd": "pnpm exec vitest run packages/projections",
+      "steps": ["focused tests green", "make ci green"],
+      "passes": false
+    },
+    {
+      "id": "F004",
+      "category": "functional",
+      "description": "REST server green on the 46 base scenarios + prod-mode",
+      "spec_ref": "SPEC.md",
+      "verification_cmd": "node scripts/conformance.ts --suite base",
+      "steps": ["focused tests green", "make ci green"],
+      "passes": false
+    },
+    {
+      "id": "F005",
+      "category": "functional",
+      "description": "extensions asOf, GET /streams/{id}, GET /projections",
+      "spec_ref": "SPEC.md",
+      "verification_cmd": "pnpm exec vitest run adapters/rest",
+      "steps": ["focused tests green", "make ci green"],
+      "passes": false
+    },
+    {
+      "id": "F006",
+      "category": "functional",
+      "description": "CLI es:rebuild, es:replay, es:inspect",
+      "spec_ref": "SPEC.md",
+      "verification_cmd": "pnpm exec vitest run cli",
+      "steps": ["focused tests green", "make ci green"],
+      "passes": false
+    },
+    {
+      "id": "F007",
+      "category": "functional",
+      "description": "upcasting RatingCast v1->v2 with frozen v1 corpus",
+      "spec_ref": "SPEC.md",
+      "verification_cmd": "pnpm exec vitest run test/upcasting",
+      "steps": ["focused tests green", "make ci green"],
+      "passes": false
+    },
+    {
+      "id": "F008",
+      "category": "functional",
+      "description": "crypto-shredding with exhaustive plaintext search",
+      "spec_ref": "SPEC.md",
+      "verification_cmd": "pnpm exec vitest run test/shredding",
+      "steps": ["focused tests green", "make ci green"],
+      "passes": false
+    },
+    {
+      "id": "F009",
+      "category": "functional",
+      "description": "replay viewer build < 1.5 MB",
+      "spec_ref": "SPEC.md",
+      "verification_cmd": "make viewer",
+      "steps": ["focused tests green", "make ci green"],
+      "passes": false
+    },
+    {
+      "id": "F010",
+      "category": "functional",
+      "description": "CS1-CS5 green and measured",
+      "spec_ref": "SPEC.md",
+      "verification_cmd": "node scripts/conformance.ts --suite all",
+      "steps": ["focused tests green", "make ci green"],
+      "passes": false
+    },
+    {
+      "id": "F011",
+      "category": "functional",
+      "description": "decider mutation score >= 85 %",
+      "spec_ref": "SPEC.md",
+      "verification_cmd": "make mutation",
+      "steps": ["focused tests green", "make ci green"],
+      "passes": false
+    },
+    {
+      "id": "F012",
+      "category": "functional",
+      "description": "make ci green with evidence",
+      "spec_ref": "SPEC.md",
+      "verification_cmd": "make ci",
+      "steps": ["focused tests green", "make ci green"],
+      "passes": false
+    }
+  ]
+}

@@ -1,0 +1,209 @@
+"""
+KataJam GraphQL adapter (read model + voting mutations), served by L13 at POST /graphql.
+It mirrors the REST contract: same rules (docs/spec/domain.md), same error codes in
+`extensions.code` (openapi/problems.yaml), same authentication (Bearer demo token).
+"""
+schema {
+  query: Query
+  mutation: Mutation
+}
+
+"RFC 3339 instant, UTC with the Z suffix."
+scalar DateTime
+
+enum Phase {
+  draft
+  registration
+  running
+  submissions_closed
+  judging
+  results
+  archived
+}
+
+enum AiPolicy {
+  allowed
+  disclosed
+  forbidden
+}
+
+enum RaterRole {
+  participant
+  judge
+}
+
+enum LeaderboardStatus {
+  provisional
+  final
+}
+
+type Criterion {
+  key: String!
+  name: String!
+  weight: Int!
+}
+
+type Schedule {
+  startsAt: DateTime!
+  submissionDeadline: DateTime!
+  judgingEndsAt: DateTime!
+}
+
+type Jam {
+  id: ID!
+  slug: String!
+  title: String!
+  ownerId: ID!
+  phase: Phase!
+  "I2: null for everyone but the owner until the jam is running."
+  theme: String
+  timeZone: String!
+  maxTeamSize: Int!
+  aiPolicy: AiPolicy!
+  graceMinutes: Int!
+  minRatings: Int!
+  judgeWeight: Int!
+  criteria: [Criterion!]!
+  schedule: Schedule!
+  createdAt: DateTime!
+  submissions(first: Int = 20, after: String): SubmissionConnection!
+  leaderboard: Leaderboard!
+}
+
+type Member {
+  participantId: ID!
+  handle: String!
+  joinedAt: DateTime!
+}
+
+type Team {
+  id: ID!
+  jamSlug: String!
+  name: String!
+  captainId: ID
+  members: [Member!]!
+  createdAt: DateTime!
+}
+
+type AiDeclaration {
+  used: Boolean!
+  tools: [String!]!
+  notes: String
+}
+
+type Submission {
+  id: ID!
+  jamSlug: String!
+  team: Team!
+  title: String!
+  description: String!
+  buildUrl: String!
+  sourceUrl: String!
+  aiDeclaration: AiDeclaration!
+  version: Int!
+  late: Boolean!
+  status: String!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type SubmissionEdge {
+  cursor: String!
+  node: Submission!
+}
+
+type PageInfo {
+  hasNextPage: Boolean!
+  endCursor: String
+}
+
+type SubmissionConnection {
+  edges: [SubmissionEdge!]!
+  pageInfo: PageInfo!
+}
+
+type JamEdge {
+  cursor: String!
+  node: Jam!
+}
+
+type JamConnection {
+  edges: [JamEdge!]!
+  pageInfo: PageInfo!
+}
+
+type Score {
+  criterion: String!
+  value: Int!
+}
+
+type Rating {
+  submissionId: ID!
+  "null once the rater was deleted (CS5)."
+  raterId: ID
+  raterRole: RaterRole!
+  weight: Int!
+  scores: [Score!]!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type CriterionMean {
+  criterion: String!
+  mean: Float!
+}
+
+type LeaderboardEntry {
+  rank: Int
+  ranked: Boolean!
+  submissionId: ID!
+  teamId: ID!
+  teamName: String!
+  ratingsCount: Int!
+  "Final only."
+  weightedVotes: Int
+  "Final only."
+  rawScore: Float
+  "Final only."
+  score: Float
+  "Final only."
+  criteria: [CriterionMean!]
+}
+
+type Leaderboard {
+  jamSlug: String!
+  status: LeaderboardStatus!
+  publishedAt: DateTime
+  entries: [LeaderboardEntry!]!
+}
+
+type Conflict {
+  id: ID!
+  submissionId: ID!
+  raterId: ID!
+  reason: String
+  createdAt: DateTime!
+}
+
+type Query {
+  jam(slug: String!): Jam
+  jams(first: Int = 20, after: String): JamConnection!
+  submission(id: ID!): Submission
+  team(id: ID!): Team
+  leaderboard(jamSlug: String!): Leaderboard
+  myRating(submissionId: ID!): Rating
+}
+
+input ScoreInput {
+  criterion: String!
+  value: Int!
+}
+
+type Mutation {
+  "I6. Cast or replace the caller's rating. Accepts the same Idempotency-Key header as REST."
+  castRating(submissionId: ID!, scores: [ScoreInput!]!): Rating!
+  "I6. Withdraw the caller's rating; returns true when a rating was removed."
+  withdrawRating(submissionId: ID!): Boolean!
+  "I6. Declare a conflict of interest; an existing rating by the caller is withdrawn."
+  declareConflict(submissionId: ID!, reason: String): Conflict!
+}

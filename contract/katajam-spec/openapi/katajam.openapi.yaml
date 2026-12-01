@@ -1,0 +1,753 @@
+openapi: 3.1.0
+info:
+  title: KataJam API
+  version: 1.0.0
+  summary: Game-jam platform used by the R2 architecture katas.
+  description: |
+    Shared contract of the R2 architecture katas. Every kata (layered control, hexagonal + DDD,
+    CQRS + event sourcing, event-driven microservices) implements this API and is verified as a
+    black box by the Hurl suite in `conformance/hurl/`.
+
+    Normative rules: `docs/spec/domain.md` (invariants I1-I10). Operations marked
+    `x-katajam-change-scenario` belong to a change scenario (CS1-CS5) and are implemented after
+    the base suite passes. Operations tagged `test-mode` exist only with `KATAJAM_TEST_MODE=true`.
+  license:
+    name: MIT
+    identifier: MIT
+  contact:
+    name: KataJam spec maintainers
+    url: https://github.com/Trysac/r2-katajam-spec
+servers:
+  - url: http://127.0.0.1:29200
+    description: Reference oracle (local)
+  - url: http://127.0.0.1:8080
+    description: A kata under test (conformance default port)
+tags:
+  - name: operations
+    description: Health, readiness, metrics and kata metadata.
+  - name: auth
+    description: Demo tokens (ES256) and JWKS.
+  - name: jams
+    description: Jams, phases and deadlines (I1, I2).
+  - name: teams
+    description: Teams and membership (I3).
+  - name: submissions
+    description: One versioned submission per team (I4, I5).
+  - name: evaluation
+    description: Ratings and conflicts of interest (I6).
+  - name: results
+    description: Provisional and final leaderboard (I7, I8).
+  - name: participants
+    description: Participant profiles and deletion (CS5, I9).
+  - name: notifications
+    description: Signed webhooks (CS3).
+  - name: test-mode
+    description: Only with KATAJAM_TEST_MODE=true; otherwise every operation returns 404.
+security: []
+paths:
+  /healthz:
+    get:
+      tags: [operations]
+      operationId: getHealth
+      summary: Liveness probe
+      responses:
+        "200":
+          description: The process is alive.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+        "503": { $ref: "#/components/responses/Problem" }
+  /readyz:
+    get:
+      tags: [operations]
+      operationId: getReadiness
+      summary: Readiness probe
+      responses:
+        "200":
+          description: The kata is ready to serve traffic.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Readiness" }
+        "503": { $ref: "#/components/responses/Problem" }
+  /metrics:
+    get:
+      tags: [operations]
+      operationId: getMetrics
+      summary: Prometheus metrics
+      description: Text exposition format; includes `katajam_build_info` and `http_server_requests_total`.
+      responses:
+        "200":
+          description: Metrics in Prometheus text format.
+          content:
+            text/plain:
+              schema: { type: string }
+        "503": { $ref: "#/components/responses/Problem" }
+  /.well-known/jwks.json:
+    get:
+      tags: [auth]
+      operationId: getJwks
+      summary: Public keys of the demo token issuer
+      responses:
+        "200":
+          description: JWKS with at least one ES256 key.
+          content:
+            application/json:
+              schema: { $ref: "../schemas/auth.schema.json#/$defs/Jwks" }
+        "503": { $ref: "#/components/responses/Problem" }
+  /api/v1/meta:
+    get:
+      tags: [operations]
+      operationId: getMeta
+      summary: Kata metadata (architecture, spec version, change scenarios)
+      responses:
+        "200":
+          description: Metadata of the running kata.
+          content:
+            application/json:
+              schema: { $ref: "../schemas/meta.schema.json" }
+        "503": { $ref: "#/components/responses/Problem" }
+  /api/v1/auth/demo-token:
+    post:
+      tags: [auth]
+      operationId: issueDemoToken
+      summary: Issue a demo access token for a role
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "../schemas/auth.schema.json#/$defs/DemoTokenRequest" }
+      responses:
+        "200":
+          description: Token issued; the same (handle, role) always maps to the same user.
+          content:
+            application/json:
+              schema: { $ref: "../schemas/auth.schema.json#/$defs/DemoToken" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "415": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /api/v1/jams:
+    post:
+      tags: [jams]
+      operationId: createJam
+      summary: Create a jam (organizer)
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "../schemas/jam-requests.schema.json#/$defs/CreateJam" }
+      responses:
+        "201":
+          description: Jam created in phase draft.
+          headers:
+            Location: { $ref: "#/components/headers/Location" }
+          content:
+            application/json:
+              schema: { $ref: "../schemas/jam.schema.json" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "415": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+    get:
+      tags: [jams]
+      operationId: listJams
+      description: Optionally authenticated; an invalid or missing token reads as anonymous (domain.md §2).
+      security: [{}, { bearer: [] }]
+      summary: List jams (cursor pagination, newest first)
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: A page of jams.
+          content:
+            application/json:
+              schema: { $ref: "../schemas/jam-requests.schema.json#/$defs/JamPage" }
+        "400": { $ref: "#/components/responses/Problem" }
+  /api/v1/jams/{slug}:
+    parameters:
+      - $ref: "#/components/parameters/Slug"
+    get:
+      tags: [jams]
+      operationId: getJam
+      description: Optionally authenticated; an invalid or missing token reads as anonymous (domain.md §2).
+      security: [{}, { bearer: [] }]
+      summary: Read a jam (theme hidden until running, I2)
+      responses:
+        "200":
+          description: The jam, with its phase evaluated against the clock.
+          content:
+            application/json:
+              schema: { $ref: "../schemas/jam.schema.json" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /api/v1/jams/{slug}/phase-transitions:
+    parameters:
+      - $ref: "#/components/parameters/Slug"
+    post:
+      tags: [jams]
+      operationId: transitionJamPhase
+      summary: Advance the jam to its next phase (owner, I1)
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "../schemas/jam-requests.schema.json#/$defs/PhaseTransition" }
+      responses:
+        "200":
+          description: Phase changed.
+          content:
+            application/json:
+              schema: { $ref: "../schemas/jam.schema.json" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "415": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /api/v1/jams/{slug}/deadline-extensions:
+    parameters:
+      - $ref: "#/components/parameters/Slug"
+    post:
+      tags: [jams]
+      operationId: extendJamDeadline
+      summary: Extend the submission deadline and shift later phases (owner, CS4)
+      x-katajam-change-scenario: CS4
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "../schemas/jam-requests.schema.json#/$defs/DeadlineExtension" }
+      responses:
+        "200":
+          description: Schedule shifted; days keep the wall clock of the jam time zone.
+          content:
+            application/json:
+              schema: { $ref: "../schemas/jam.schema.json" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "415": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /api/v1/jams/{slug}/webhooks:
+    parameters:
+      - $ref: "#/components/parameters/Slug"
+    post:
+      tags: [notifications]
+      operationId: createWebhook
+      summary: Subscribe an HMAC-signed webhook to jam events (owner, CS3)
+      x-katajam-change-scenario: CS3
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "../schemas/webhook.schema.json#/$defs/CreateWebhook" }
+      responses:
+        "201":
+          description: Subscription created; the secret is returned only here.
+          headers:
+            Location: { $ref: "#/components/headers/Location" }
+          content:
+            application/json:
+              schema: { $ref: "../schemas/webhook.schema.json" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "415": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /api/v1/jams/{slug}/teams:
+    parameters:
+      - $ref: "#/components/parameters/Slug"
+    post:
+      tags: [teams]
+      operationId: createTeam
+      summary: Create a team; the caller becomes captain (participant, I3)
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "../schemas/team.schema.json#/$defs/CreateTeam" }
+      responses:
+        "201":
+          description: Team created.
+          headers:
+            Location: { $ref: "#/components/headers/Location" }
+          content:
+            application/json:
+              schema: { $ref: "../schemas/team.schema.json" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "415": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /api/v1/teams/{teamId}:
+    parameters:
+      - $ref: "#/components/parameters/TeamId"
+    get:
+      tags: [teams]
+      operationId: getTeam
+      summary: Read a team
+      responses:
+        "200":
+          description: The team.
+          content:
+            application/json:
+              schema: { $ref: "../schemas/team.schema.json" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /api/v1/teams/{teamId}/members:
+    parameters:
+      - $ref: "#/components/parameters/TeamId"
+    post:
+      tags: [teams]
+      operationId: addTeamMember
+      summary: Add a participant to a team (the participant or the captain, I3)
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "../schemas/team.schema.json#/$defs/AddMember" }
+      responses:
+        "200":
+          description: Member added.
+          content:
+            application/json:
+              schema: { $ref: "../schemas/team.schema.json" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "415": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /api/v1/teams/{teamId}/members/{participantId}:
+    parameters:
+      - $ref: "#/components/parameters/TeamId"
+      - $ref: "#/components/parameters/ParticipantId"
+    delete:
+      tags: [teams]
+      operationId: removeTeamMember
+      summary: Remove a member (the member or the captain)
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "204": { description: Member removed. }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /api/v1/jams/{slug}/teams/{teamId}/submission:
+    parameters:
+      - $ref: "#/components/parameters/Slug"
+      - $ref: "#/components/parameters/TeamId"
+    put:
+      tags: [submissions]
+      operationId: putSubmission
+      summary: Create or revise the submission of a team (team members, I4, I5)
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "../schemas/submission.schema.json#/$defs/PutSubmission" }
+      responses:
+        "200":
+          description: Submission revised (version + 1).
+          content:
+            application/json:
+              schema: { $ref: "../schemas/submission.schema.json" }
+        "201":
+          description: Submission created (version 1).
+          headers:
+            Location: { $ref: "#/components/headers/Location" }
+          content:
+            application/json:
+              schema: { $ref: "../schemas/submission.schema.json" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "415": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /api/v1/submissions/{submissionId}:
+    parameters:
+      - $ref: "#/components/parameters/SubmissionId"
+    get:
+      tags: [submissions]
+      operationId: getSubmission
+      summary: Read a submission
+      responses:
+        "200":
+          description: The submission.
+          content:
+            application/json:
+              schema: { $ref: "../schemas/submission.schema.json" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /api/v1/jams/{slug}/submissions:
+    parameters:
+      - $ref: "#/components/parameters/Slug"
+    get:
+      tags: [submissions]
+      operationId: listSubmissions
+      summary: List the submissions of a jam (oldest first)
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: A page of submissions.
+          content:
+            application/json:
+              schema: { $ref: "../schemas/submission.schema.json#/$defs/SubmissionPage" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /api/v1/submissions/{submissionId}/ratings/me:
+    parameters:
+      - $ref: "#/components/parameters/SubmissionId"
+    get:
+      tags: [evaluation]
+      operationId: getMyRating
+      summary: Read the caller's rating of a submission
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: The rating.
+          content:
+            application/json:
+              schema: { $ref: "../schemas/rating.schema.json" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+    put:
+      tags: [evaluation]
+      operationId: putMyRating
+      summary: Cast or replace the caller's rating (participant or judge, I6)
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "../schemas/rating.schema.json#/$defs/PutRating" }
+      responses:
+        "200":
+          description: Rating replaced.
+          content:
+            application/json:
+              schema: { $ref: "../schemas/rating.schema.json" }
+        "201":
+          description: Rating cast.
+          content:
+            application/json:
+              schema: { $ref: "../schemas/rating.schema.json" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "415": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+    delete:
+      tags: [evaluation]
+      operationId: withdrawMyRating
+      summary: Withdraw the caller's rating
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "204": { description: Rating withdrawn. }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /api/v1/conflicts:
+    post:
+      tags: [evaluation]
+      operationId: declareConflict
+      summary: Declare a conflict of interest with a submission (participant or judge)
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "../schemas/rating.schema.json#/$defs/DeclareConflict" }
+      responses:
+        "201":
+          description: Conflict recorded; an existing rating by the caller is withdrawn.
+          content:
+            application/json:
+              schema: { $ref: "../schemas/rating.schema.json#/$defs/Conflict" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "415": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /api/v1/jams/{slug}/leaderboard:
+    parameters:
+      - $ref: "#/components/parameters/Slug"
+    get:
+      tags: [results]
+      operationId: getLeaderboard
+      summary: Provisional counts before results, final ranking afterwards (I7, I8)
+      responses:
+        "200":
+          description: The leaderboard.
+          content:
+            application/json:
+              schema: { $ref: "../schemas/leaderboard.schema.json" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /api/v1/participants/{participantId}:
+    parameters:
+      - $ref: "#/components/parameters/ParticipantId"
+    get:
+      tags: [participants]
+      operationId: getParticipant
+      summary: Read a user profile (pseudonymized after deletion)
+      responses:
+        "200":
+          description: The profile.
+          content:
+            application/json:
+              schema: { $ref: "../schemas/participant.schema.json" }
+        "404": { $ref: "#/components/responses/Problem" }
+    delete:
+      tags: [participants]
+      operationId: deleteParticipant
+      summary: Delete the caller's own profile (CS5, I9)
+      x-katajam-change-scenario: CS5
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "204": { description: Profile pseudonymized; ratings kept anonymously. }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /__test__/reset:
+    post:
+      tags: [test-mode]
+      operationId: testReset
+      summary: Empty all state and reset the clock
+      responses:
+        "204": { description: State reset. }
+        "404": { $ref: "#/components/responses/Problem" }
+  /__test__/clock:
+    get:
+      tags: [test-mode]
+      operationId: testGetClock
+      summary: Read the domain clock
+      responses:
+        "200":
+          description: Current domain time.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Clock" }
+        "404": { $ref: "#/components/responses/Problem" }
+    post:
+      tags: [test-mode]
+      operationId: testSetClock
+      summary: Set or advance the domain clock
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ClockChange" }
+      responses:
+        "200":
+          description: New domain time.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Clock" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /__test__/events:
+    get:
+      tags: [test-mode]
+      operationId: testListEvents
+      summary: CloudEvents emitted so far, in order
+      parameters:
+        - name: after
+          in: query
+          required: false
+          description: Return only events with seq greater than this value.
+          schema: { type: integer, minimum: 0 }
+      responses:
+        "200":
+          description: Emitted events.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EventLog" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /__test__/fingerprint:
+    get:
+      tags: [test-mode]
+      operationId: testFingerprint
+      summary: Counts and checksums to verify a seed load
+      responses:
+        "200":
+          description: Fingerprint of the current state.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fingerprint" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /__test__/webhook-deliveries:
+    get:
+      tags: [test-mode]
+      operationId: testListWebhookDeliveries
+      summary: Webhook deliveries captured instead of sent (CS3)
+      x-katajam-change-scenario: CS3
+      responses:
+        "200":
+          description: Captured deliveries, oldest first.
+          content:
+            application/json:
+              schema: { $ref: "../schemas/webhook.schema.json#/$defs/DeliveryPage" }
+        "404": { $ref: "#/components/responses/Problem" }
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT (ES256)
+  parameters:
+    Slug:
+      name: slug
+      in: path
+      required: true
+      description: Jam slug.
+      schema: { $ref: "../schemas/common.schema.json#/$defs/Slug" }
+    TeamId:
+      name: teamId
+      in: path
+      required: true
+      description: Team id.
+      schema: { $ref: "../schemas/common.schema.json#/$defs/Id" }
+    SubmissionId:
+      name: submissionId
+      in: path
+      required: true
+      description: Submission id.
+      schema: { $ref: "../schemas/common.schema.json#/$defs/Id" }
+    ParticipantId:
+      name: participantId
+      in: path
+      required: true
+      description: User id.
+      schema: { $ref: "../schemas/common.schema.json#/$defs/Id" }
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: Page size.
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      description: Opaque cursor returned as nextCursor.
+      schema: { type: string, maxLength: 512 }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: I10. Same key and body replays the stored response; a different body is 422.
+      schema: { type: string, minLength: 1, maxLength: 128, pattern: "^[\\x21-\\x7E]+$" }
+  headers:
+    Location:
+      description: URL of the created resource.
+      schema: { type: string }
+  responses:
+    Problem:
+      description: Error (RFC 9457); see openapi/problems.yaml for the catalog.
+      content:
+        application/problem+json:
+          schema: { $ref: "../schemas/problem.schema.json" }
+  schemas:
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status: { const: ok }
+    Readiness:
+      type: object
+      required: [status]
+      properties:
+        status: { const: ready }
+    Clock:
+      type: object
+      required: [now]
+      properties:
+        now: { $ref: "../schemas/common.schema.json#/$defs/Instant" }
+    ClockChange:
+      oneOf:
+        - type: object
+          required: [now]
+          properties:
+            now: { $ref: "../schemas/common.schema.json#/$defs/Instant" }
+          additionalProperties: false
+        - type: object
+          required: [advance]
+          properties:
+            advance:
+              type: string
+              description: ISO 8601 duration, e.g. PT31M or P1D.
+              pattern: "^P(?!$)(\\d+D)?(T(?=\\d)(\\d+H)?(\\d+M)?(\\d+S)?)?$"
+          additionalProperties: false
+    EventLog:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            type: object
+            required: [seq, event]
+            properties:
+              seq: { type: integer, minimum: 1 }
+              event: { $ref: "../schemas/events.schema.json" }
+    Fingerprint:
+      type: object
+      required: [counts, checksums]
+      properties:
+        counts:
+          type: object
+          additionalProperties: { type: integer, minimum: 0 }
+        checksums:
+          type: object
+          additionalProperties: { type: string }

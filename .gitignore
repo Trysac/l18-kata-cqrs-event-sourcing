@@ -8,3 +8,15 @@
 HANDOFF.md
 CLAUDE.local.md
 .claude/settings.local.json
+
+# L18 (Node)
+/node_modules/
+/reports/
+/coverage/
+/apps/replay-viewer/dist/
+/.stryker-tmp/
+evidence/local/
+devlog/ci.pending.jsonl
+.env
+.atl/
+contract/katajam-spec/.tools/

@@ -1,0 +1,5 @@
+schema: mirador.v1
+code: "R2-spec"
+name: KataJam spec
+phase: F6
+phase_goal: "v1.0.0 released; Docker phase and publication wait on Miguel"

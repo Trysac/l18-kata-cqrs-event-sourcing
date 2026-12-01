@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://katajam.example/schemas/leaderboard.schema.json",
+  "title": "Leaderboard",
+  "oneOf": [{ "$ref": "#/$defs/Provisional" }, { "$ref": "#/$defs/Final" }],
+  "$defs": {
+    "Provisional": {
+      "type": "object",
+      "required": ["jamSlug", "status", "entries"],
+      "properties": {
+        "jamSlug": { "$ref": "common.schema.json#/$defs/Slug" },
+        "status": { "const": "provisional" },
+        "entries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["submissionId", "teamId", "teamName", "ratingsCount"],
+            "properties": {
+              "submissionId": { "$ref": "common.schema.json#/$defs/Id" },
+              "teamId": { "$ref": "common.schema.json#/$defs/Id" },
+              "teamName": { "type": "string" },
+              "ratingsCount": { "type": "integer", "minimum": 0 }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "Final": {
+      "type": "object",
+      "required": ["jamSlug", "status", "publishedAt", "entries"],
+      "properties": {
+        "jamSlug": { "$ref": "common.schema.json#/$defs/Slug" },
+        "status": { "const": "final" },
+        "publishedAt": { "$ref": "common.schema.json#/$defs/Instant" },
+        "entries": { "type": "array", "items": { "$ref": "#/$defs/FinalEntry" } }
+      },
+      "additionalProperties": false
+    },
+    "FinalEntry": {
+      "type": "object",
+      "required": [
+        "rank",
+        "ranked",
+        "submissionId",
+        "teamId",
+        "teamName",
+        "ratingsCount",
+        "weightedVotes",
+        "rawScore",
+        "score",
+        "criteria"
+      ],
+      "properties": {
+        "rank": { "type": ["integer", "null"], "minimum": 1 },
+        "ranked": { "type": "boolean" },
+        "submissionId": { "$ref": "common.schema.json#/$defs/Id" },
+        "teamId": { "$ref": "common.schema.json#/$defs/Id" },
+        "teamName": { "type": "string" },
+        "ratingsCount": { "type": "integer", "minimum": 0 },
+        "weightedVotes": { "type": "integer", "minimum": 0 },
+        "rawScore": { "type": ["number", "null"] },
+        "score": { "type": ["number", "null"] },
+        "criteria": { "type": "object", "additionalProperties": { "type": "number" } }
+      },
+      "additionalProperties": false
+    }
+  }
+}

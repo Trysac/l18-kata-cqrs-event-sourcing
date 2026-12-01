@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://katajam.example/schemas/submission.schema.json",
+  "title": "Submission",
+  "type": "object",
+  "required": [
+    "id",
+    "jamSlug",
+    "teamId",
+    "teamName",
+    "title",
+    "description",
+    "buildUrl",
+    "sourceUrl",
+    "aiDeclaration",
+    "version",
+    "late",
+    "status",
+    "coverSvg",
+    "createdAt",
+    "updatedAt"
+  ],
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/Id" },
+    "jamSlug": { "$ref": "common.schema.json#/$defs/Slug" },
+    "teamId": { "$ref": "common.schema.json#/$defs/Id" },
+    "teamName": { "type": "string" },
+    "title": { "type": "string", "minLength": 3, "maxLength": 120 },
+    "description": { "type": "string", "maxLength": 2000 },
+    "buildUrl": { "type": "string", "format": "uri", "pattern": "^https://" },
+    "sourceUrl": { "type": "string", "format": "uri", "pattern": "^https://" },
+    "aiDeclaration": { "$ref": "#/$defs/AiDeclaration" },
+    "version": { "type": "integer", "minimum": 1 },
+    "late": { "type": "boolean" },
+    "status": { "type": "string", "enum": ["open", "locked"] },
+    "coverSvg": {
+      "type": ["string", "null"],
+      "description": "Deterministic SVG derived from the SHA-256 of the title."
+    },
+    "createdAt": { "$ref": "common.schema.json#/$defs/Instant" },
+    "updatedAt": { "$ref": "common.schema.json#/$defs/Instant" }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "AiDeclaration": {
+      "type": "object",
+      "required": ["used", "tools"],
+      "properties": {
+        "used": { "type": "boolean" },
+        "tools": {
+          "type": "array",
+          "maxItems": 10,
+          "items": { "type": "string", "minLength": 1, "maxLength": 40 }
+        },
+        "notes": { "type": "string", "maxLength": 500 }
+      },
+      "additionalProperties": false
+    },
+    "PutSubmission": {
+      "type": "object",
+      "required": ["title", "buildUrl", "sourceUrl"],
+      "properties": {
+        "title": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "buildUrl": { "type": "string", "format": "uri", "pattern": "^https://" },
+        "sourceUrl": { "type": "string", "format": "uri", "pattern": "^https://" },
+        "aiDeclaration": { "$ref": "#/$defs/AiDeclaration" }
+      },
+      "additionalProperties": false
+    },
+    "SubmissionPage": {
+      "type": "object",
+      "required": ["data", "nextCursor"],
+      "properties": {
+        "data": { "type": "array", "items": { "$ref": "#" } },
+        "nextCursor": { "type": ["string", "null"] }
+      },
+      "additionalProperties": false
+    }
+  }
+}

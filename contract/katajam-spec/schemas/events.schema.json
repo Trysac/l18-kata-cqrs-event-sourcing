@@ -1,0 +1,261 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://katajam.example/schemas/events.schema.json",
+  "title": "KataJam domain events (CloudEvents 1.0, structured mode)",
+  "description": "type = dev.katajam.<context>.<Event>.v1, subject = aggregate id, traceparent extension.",
+  "$ref": "#/$defs/CloudEvent",
+  "$defs": {
+    "CloudEvent": {
+      "type": "object",
+      "required": [
+        "specversion",
+        "id",
+        "source",
+        "type",
+        "subject",
+        "time",
+        "datacontenttype",
+        "data"
+      ],
+      "properties": {
+        "specversion": { "const": "1.0" },
+        "id": { "type": "string", "minLength": 1 },
+        "source": { "type": "string", "pattern": "^/katajam/[a-z0-9-]+$" },
+        "type": { "type": "string", "pattern": "^dev\\.katajam\\.[a-z]+\\.[A-Za-z]+\\.v1$" },
+        "subject": { "type": "string", "minLength": 1 },
+        "time": { "$ref": "common.schema.json#/$defs/Instant" },
+        "datacontenttype": { "const": "application/json" },
+        "traceparent": {
+          "type": "string",
+          "pattern": "^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$"
+        },
+        "data": { "type": "object" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "dev.katajam.jams.JamScheduled.v1" } } },
+          "then": { "properties": { "data": { "$ref": "#/$defs/JamScheduled" } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "dev.katajam.jams.JamPhaseChanged.v1" } } },
+          "then": { "properties": { "data": { "$ref": "#/$defs/JamPhaseChanged" } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "dev.katajam.jams.ThemeRevealed.v1" } } },
+          "then": { "properties": { "data": { "$ref": "#/$defs/ThemeRevealed" } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "dev.katajam.jams.DeadlineExtended.v1" } } },
+          "then": { "properties": { "data": { "$ref": "#/$defs/DeadlineExtended" } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "dev.katajam.teams.TeamFormed.v1" } } },
+          "then": { "properties": { "data": { "$ref": "#/$defs/TeamFormed" } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "dev.katajam.teams.MemberJoined.v1" } } },
+          "then": { "properties": { "data": { "$ref": "#/$defs/Membership" } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "dev.katajam.teams.MemberLeft.v1" } } },
+          "then": { "properties": { "data": { "$ref": "#/$defs/Membership" } } }
+        },
+        {
+          "if": {
+            "properties": { "type": { "const": "dev.katajam.teams.ParticipantDeleted.v1" } }
+          },
+          "then": { "properties": { "data": { "$ref": "#/$defs/ParticipantDeleted" } } }
+        },
+        {
+          "if": {
+            "properties": { "type": { "const": "dev.katajam.submissions.SubmissionCreated.v1" } }
+          },
+          "then": { "properties": { "data": { "$ref": "#/$defs/SubmissionVersion" } } }
+        },
+        {
+          "if": {
+            "properties": { "type": { "const": "dev.katajam.submissions.SubmissionRevised.v1" } }
+          },
+          "then": { "properties": { "data": { "$ref": "#/$defs/SubmissionVersion" } } }
+        },
+        {
+          "if": {
+            "properties": { "type": { "const": "dev.katajam.submissions.SubmissionLocked.v1" } }
+          },
+          "then": { "properties": { "data": { "$ref": "#/$defs/SubmissionLocked" } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "dev.katajam.evaluation.RatingCast.v1" } } },
+          "then": { "properties": { "data": { "$ref": "#/$defs/RatingCast" } } }
+        },
+        {
+          "if": {
+            "properties": { "type": { "const": "dev.katajam.evaluation.RatingWithdrawn.v1" } }
+          },
+          "then": { "properties": { "data": { "$ref": "#/$defs/RatingWithdrawn" } } }
+        },
+        {
+          "if": {
+            "properties": { "type": { "const": "dev.katajam.results.ResultsPublished.v1" } }
+          },
+          "then": { "properties": { "data": { "$ref": "#/$defs/ResultsPublished" } } }
+        }
+      ]
+    },
+    "JamScheduled": {
+      "type": "object",
+      "required": ["jamId", "slug", "title", "timeZone", "schedule"],
+      "properties": {
+        "jamId": { "$ref": "common.schema.json#/$defs/Id" },
+        "slug": { "$ref": "common.schema.json#/$defs/Slug" },
+        "title": { "type": "string" },
+        "timeZone": { "type": "string" },
+        "schedule": { "$ref": "jam.schema.json#/$defs/Schedule" }
+      },
+      "additionalProperties": false
+    },
+    "JamPhaseChanged": {
+      "type": "object",
+      "required": ["jamId", "slug", "from", "to", "trigger"],
+      "properties": {
+        "jamId": { "$ref": "common.schema.json#/$defs/Id" },
+        "slug": { "$ref": "common.schema.json#/$defs/Slug" },
+        "from": { "$ref": "common.schema.json#/$defs/Phase" },
+        "to": { "$ref": "common.schema.json#/$defs/Phase" },
+        "trigger": { "enum": ["manual", "schedule"] }
+      },
+      "additionalProperties": false
+    },
+    "ThemeRevealed": {
+      "type": "object",
+      "required": ["jamId", "slug", "theme"],
+      "properties": {
+        "jamId": { "$ref": "common.schema.json#/$defs/Id" },
+        "slug": { "$ref": "common.schema.json#/$defs/Slug" },
+        "theme": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "DeadlineExtended": {
+      "description": "CS4",
+      "type": "object",
+      "required": ["jamId", "slug", "extendBy", "reason", "schedule"],
+      "properties": {
+        "jamId": { "$ref": "common.schema.json#/$defs/Id" },
+        "slug": { "$ref": "common.schema.json#/$defs/Slug" },
+        "extendBy": { "$ref": "jam.schema.json#/$defs/ExtendBy" },
+        "reason": { "type": "string" },
+        "schedule": { "$ref": "jam.schema.json#/$defs/Schedule" }
+      },
+      "additionalProperties": false
+    },
+    "TeamFormed": {
+      "type": "object",
+      "required": ["teamId", "jamSlug", "name", "captainId"],
+      "properties": {
+        "teamId": { "$ref": "common.schema.json#/$defs/Id" },
+        "jamSlug": { "$ref": "common.schema.json#/$defs/Slug" },
+        "name": { "type": "string" },
+        "captainId": { "$ref": "common.schema.json#/$defs/Id" }
+      },
+      "additionalProperties": false
+    },
+    "Membership": {
+      "type": "object",
+      "required": ["teamId", "jamSlug", "participantId"],
+      "properties": {
+        "teamId": { "$ref": "common.schema.json#/$defs/Id" },
+        "jamSlug": { "$ref": "common.schema.json#/$defs/Slug" },
+        "participantId": { "$ref": "common.schema.json#/$defs/Id" }
+      },
+      "additionalProperties": false
+    },
+    "ParticipantDeleted": {
+      "description": "CS5. Consumers pseudonymize their projections; published results are not recalculated.",
+      "type": "object",
+      "required": ["participantId", "pseudonym"],
+      "properties": {
+        "participantId": { "$ref": "common.schema.json#/$defs/Id" },
+        "pseudonym": { "type": "string", "pattern": "^deleted-[0-9a-f]{8}$" }
+      },
+      "additionalProperties": false
+    },
+    "SubmissionVersion": {
+      "type": "object",
+      "required": ["submissionId", "teamId", "jamSlug", "version", "late"],
+      "properties": {
+        "submissionId": { "$ref": "common.schema.json#/$defs/Id" },
+        "teamId": { "$ref": "common.schema.json#/$defs/Id" },
+        "jamSlug": { "$ref": "common.schema.json#/$defs/Slug" },
+        "version": { "type": "integer", "minimum": 1 },
+        "late": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "SubmissionLocked": {
+      "type": "object",
+      "required": ["submissionId", "jamSlug", "version"],
+      "properties": {
+        "submissionId": { "$ref": "common.schema.json#/$defs/Id" },
+        "jamSlug": { "$ref": "common.schema.json#/$defs/Slug" },
+        "version": { "type": "integer", "minimum": 1 }
+      },
+      "additionalProperties": false
+    },
+    "RatingCast": {
+      "type": "object",
+      "required": [
+        "submissionId",
+        "jamSlug",
+        "raterId",
+        "raterRole",
+        "weight",
+        "scores",
+        "replaced"
+      ],
+      "properties": {
+        "submissionId": { "$ref": "common.schema.json#/$defs/Id" },
+        "jamSlug": { "$ref": "common.schema.json#/$defs/Slug" },
+        "raterId": { "$ref": "common.schema.json#/$defs/Id" },
+        "raterRole": { "enum": ["participant", "judge"] },
+        "weight": { "type": "integer", "minimum": 1 },
+        "scores": { "$ref": "rating.schema.json#/$defs/Scores" },
+        "replaced": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "RatingWithdrawn": {
+      "type": "object",
+      "required": ["submissionId", "jamSlug", "raterId", "reason"],
+      "properties": {
+        "submissionId": { "$ref": "common.schema.json#/$defs/Id" },
+        "jamSlug": { "$ref": "common.schema.json#/$defs/Slug" },
+        "raterId": { "$ref": "common.schema.json#/$defs/Id" },
+        "reason": { "enum": ["withdrawn", "conflict-declared"] }
+      },
+      "additionalProperties": false
+    },
+    "ResultsPublished": {
+      "type": "object",
+      "required": [
+        "jamId",
+        "slug",
+        "publishedAt",
+        "rankedCount",
+        "unrankedCount",
+        "winnerSubmissionId"
+      ],
+      "properties": {
+        "jamId": { "$ref": "common.schema.json#/$defs/Id" },
+        "slug": { "$ref": "common.schema.json#/$defs/Slug" },
+        "publishedAt": { "$ref": "common.schema.json#/$defs/Instant" },
+        "rankedCount": { "type": "integer", "minimum": 0 },
+        "unrankedCount": { "type": "integer", "minimum": 0 },
+        "winnerSubmissionId": {
+          "oneOf": [{ "$ref": "common.schema.json#/$defs/Id" }, { "type": "null" }]
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,54 @@
+# L18 kata CQRS + event sourcing. Local-only validation: no GitHub Actions (protocol §3.4).
+SHELL := /bin/sh
+.DEFAULT_GOAL := help
+PNPM ?= npx -y pnpm@10.34.9
+export PNPM
+
+.PHONY: help setup doctor ci lint typecheck test mutation conformance server viewer viewer-serve report validate-manifest docker-phase
+
+help: ## List targets
+	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  %-20s %s\n", $$1, $$2}'
+
+setup: ## Install dependencies, the pinned Hurl (vendored spec) and the pre-push hook
+	$(PNPM) install --frozen-lockfile
+	node contract/katajam-spec/scripts/install-tools.ts
+	cp hooks/pre-push .git/hooks/pre-push && chmod +x .git/hooks/pre-push
+
+doctor: ## Check the local toolchain (Node, pnpm, Hurl, gitleaks, osv-scanner, semgrep, ports)
+	node scripts/doctor.ts
+
+ci: ## Full local gate; logs to devlog/ci.jsonl
+	sh scripts/ci.sh
+
+lint: ## ESLint + Prettier check
+	$(PNPM) exec eslint . && $(PNPM) exec prettier --check .
+
+typecheck: ## TypeScript 7 type check
+	node node_modules/typescript7/bin/tsc -p tsconfig.json
+
+test: ## Unit, property and adapter contract tests with coverage
+	$(PNPM) exec vitest run --coverage
+
+mutation: ## StrykerJS on the deciders (several minutes; not part of make ci); report in reports/mutation/
+	VITEST_SCOPE=core $(PNPM) exec stryker run stryker.config.mjs
+
+conformance: ## KataJam acceptance suite (base + applied CS) on 127.0.0.1:21800/21801
+	node scripts/conformance.ts --suite all
+
+server: ## Server on 127.0.0.1:21800 in test mode (STORE=pglite|memory)
+	KATAJAM_TEST_MODE=true node apps/server/main.ts
+
+viewer: ## Build the replay viewer (static site) into apps/replay-viewer/dist
+	$(PNPM) exec vite build --config apps/replay-viewer/vite.config.ts
+
+viewer-serve: ## Serve the built viewer on http://127.0.0.1:21820/ (run make viewer first)
+	$(PNPM) exec vite preview --config apps/replay-viewer/vite.config.ts
+
+report: ## Regenerate docs/development-report.md from devlog/
+	node scripts/devlog-report.ts
+
+validate-manifest: ## Validate portfolio.yaml against the portfolio-hub schema
+	node scripts/validate-manifest.ts
+
+docker-phase: ## Container tasks (needs Docker authorized by Miguel)
+	@echo "Docker phase is not authorized yet: see odd/tasks/docker-phase.md"; exit 1

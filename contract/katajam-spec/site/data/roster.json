@@ -1,0 +1,48 @@
+{
+  "schema": "katajam-roster.v1",
+  "note": "The katas of the R2 family. A kata's numbers appear only when its kata-metrics.json is copied to site/data/katas/<id>.json from its release.",
+  "katas": [
+    {
+      "id": "l13-kata-layered-control",
+      "piece": "L13",
+      "architecture": "layered",
+      "label": "Layered control",
+      "kind": "backend"
+    },
+    {
+      "id": "l13-kata-hexagonal-ddd",
+      "piece": "L13",
+      "architecture": "hexagonal-ddd",
+      "label": "Hexagonal + DDD",
+      "kind": "backend"
+    },
+    {
+      "id": "l18-kata-cqrs-event-sourcing",
+      "piece": "L18",
+      "architecture": "cqrs-event-sourcing",
+      "label": "CQRS + event sourcing",
+      "kind": "backend"
+    },
+    {
+      "id": "l15-kata-microservicios-eventos",
+      "piece": "L15",
+      "architecture": "event-driven-microservices",
+      "label": "Event-driven microservices",
+      "kind": "backend"
+    },
+    {
+      "id": "l21-kata-micro-frontends",
+      "piece": "L21",
+      "architecture": "micro-frontends",
+      "label": "Micro-frontends",
+      "kind": "frontend"
+    },
+    {
+      "id": "l22-kata-render-ssr-ssg",
+      "piece": "L22",
+      "architecture": "rendering",
+      "label": "CSR / SSR / SSG / ISR / islands",
+      "kind": "frontend"
+    }
+  ]
+}

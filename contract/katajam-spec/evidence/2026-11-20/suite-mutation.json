@@ -1,0 +1,102 @@
+{
+  "schema": "katajam-suite-mutation.v1",
+  "scenarios": 59,
+  "faults": 12,
+  "killed": 12,
+  "score": 100,
+  "results": [
+    {
+      "fault": "theme-leak",
+      "detected": true,
+      "failingScenarios": [
+        "14-jams-theme-hidden.hurl"
+      ]
+    },
+    {
+      "fault": "phase-skip",
+      "detected": true,
+      "failingScenarios": [
+        "15-jams-phase-order.hurl"
+      ]
+    },
+    {
+      "fault": "no-grace",
+      "detected": true,
+      "failingScenarios": [
+        "32-submissions-late-grace.hurl"
+      ]
+    },
+    {
+      "fault": "judge-weight-flat",
+      "detected": true,
+      "failingScenarios": [
+        "cs2-01-judge-types.hurl",
+        "cs2-02-judge-type-results.hurl",
+        "37-ratings-cast-replace.hurl",
+        "43-results-final.hurl"
+      ]
+    },
+    {
+      "fault": "self-rating",
+      "detected": true,
+      "failingScenarios": [
+        "27-teams-leave.hurl",
+        "38-ratings-self.hurl"
+      ]
+    },
+    {
+      "fault": "no-conflict-check",
+      "detected": true,
+      "failingScenarios": [
+        "39-ratings-conflict.hurl"
+      ]
+    },
+    {
+      "fault": "no-bayes",
+      "detected": true,
+      "failingScenarios": [
+        "cs1-03-ai-usage-results.hurl",
+        "cs2-02-judge-type-results.hurl",
+        "43-results-final.hurl"
+      ]
+    },
+    {
+      "fault": "idempotency-off",
+      "detected": true,
+      "failingScenarios": [
+        "19-idempotency-replay.hurl",
+        "20-idempotency-mismatch.hurl"
+      ]
+    },
+    {
+      "fault": "no-team-limit",
+      "detected": true,
+      "failingScenarios": [
+        "25-teams-full.hurl"
+      ]
+    },
+    {
+      "fault": "ai-policy-ignored",
+      "detected": true,
+      "failingScenarios": [
+        "34-submissions-ai-disclosed.hurl",
+        "35-submissions-ai-forbidden.hurl"
+      ]
+    },
+    {
+      "fault": "results-on-read",
+      "detected": true,
+      "failingScenarios": [
+        "45-results-immutable.hurl"
+      ]
+    },
+    {
+      "fault": "pseudonym-leak",
+      "detected": true,
+      "failingScenarios": [
+        "cs5-01-delete-participant.hurl",
+        "cs5-02-delete-keeps-ratings.hurl"
+      ]
+    }
+  ]
+}

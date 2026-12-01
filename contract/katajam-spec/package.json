@@ -1,0 +1,47 @@
+{
+  "name": "r2-katajam-spec",
+  "version": "1.0.0",
+  "private": true,
+  "description": "KataJam shared contract, acceptance suite, change scenarios, seed, load profiles and metrics schema for the R2 architecture katas.",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "typecheck": "node node_modules/typescript7/bin/tsc -p tsconfig.json",
+    "test": "vitest run",
+    "coverage": "vitest run --coverage",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "oracle": "node reference/src/main.ts",
+    "validate": "node scripts/validate-contracts.ts",
+    "conformance": "node scripts/conformance.ts",
+    "seed:generate": "node seed/generate.ts",
+    "seed:load": "node seed/load-via-api.ts",
+    "site": "node site/build.ts",
+    "report": "node scripts/devlog-report.ts"
+  },
+  "devDependencies": {
+    "@asyncapi/parser": "^3.6.6",
+    "@eslint/js": "^10.0.1",
+    "@faker-js/faker": "^10.6.0",
+    "@redocly/cli": "^2.82.0",
+    "@types/node": "^24.19.2",
+    "@vitest/coverage-v8": "^5.1.1",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "axe-core": "^4.14.1",
+    "eslint": "^10.15.0",
+    "fast-check": "^4.10.3",
+    "graphql": "^16.15.0",
+    "marked": "^17.0.6",
+    "prettier": "^3.10.1",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.73.0",
+    "typescript7": "npm:typescript@7.0.2",
+    "vitest": "^5.1.1",
+    "yaml": "^2.9.1"
+  }
+}

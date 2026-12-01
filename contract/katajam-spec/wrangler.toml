@@ -1,0 +1,5 @@
+# Cloudflare Pages project for the spec site (protocol §7: one portfolio domain, one subdomain
+# per project). Deploy with `make deploy` once Miguel provides the account and token.
+name = "katajam-spec"
+pages_build_output_dir = "site/dist"
+compatibility_date = "2026-11-01"

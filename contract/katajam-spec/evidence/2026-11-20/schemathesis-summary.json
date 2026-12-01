@@ -1,0 +1,7 @@
+{
+  "tool": "schemathesis 4.33.4",
+  "target": "http://127.0.0.1:29206",
+  "exitCode": 0,
+  "failures": 0,
+  "cases": 1768
+}

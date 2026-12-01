@@ -1,0 +1,11 @@
+{
+  "tool": "axe-core 4.14.1 (injected in the browser pane, iframes at 1280x900)",
+  "date": "2026-11-20",
+  "tags": ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"],
+  "pages": 16,
+  "themes": ["dark", "light"],
+  "checks": 32,
+  "violations": 0,
+  "incomplete": "1 per change-scenario page (needs-review contrast inside code spans), 0 elsewhere",
+  "mobile": "no horizontal overflow on 15 pages at 375 px (files.html added afterwards)"
+}

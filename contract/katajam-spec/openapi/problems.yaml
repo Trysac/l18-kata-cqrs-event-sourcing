@@ -1,0 +1,33 @@
+# Problem catalog (RFC 9457). type = https://katajam.example/problems/<code>
+# `katajam.example` is a reserved name (RFC 2606): the URI is an identifier, not a link (ADR-0004).
+schema: katajam-problems.v1
+baseUri: https://katajam.example/problems/
+problems:
+  - { code: validation-failed, status: 400, title: Request body or parameters are invalid, rule: schema }
+  - { code: invalid-cursor, status: 400, title: The pagination cursor is not valid, rule: pagination }
+  - { code: unauthorized, status: 401, title: Authentication is required, rule: auth }
+  - { code: forbidden, status: 403, title: The caller may not perform this action, rule: auth }
+  - { code: not-team-member, status: 403, title: Only team members may change the submission, rule: I4 }
+  - { code: self-rating-forbidden, status: 403, title: Members may not rate their own submission, rule: I6 }
+  - { code: conflict-of-interest, status: 403, title: The rater declared a conflict with this submission, rule: I6 }
+  - { code: not-found, status: 404, title: The resource does not exist, rule: http }
+  - { code: slug-taken, status: 409, title: Another jam already uses this slug, rule: jams }
+  - { code: handle-taken, status: 409, title: The handle belongs to a user with another role, rule: auth }
+  - { code: invalid-phase-transition, status: 409, title: A jam can only advance to its next phase, rule: I1 }
+  - { code: team-name-taken, status: 409, title: Another team in this jam uses this name, rule: I3 }
+  - { code: already-in-team, status: 409, title: The participant already belongs to a team in this jam, rule: I3 }
+  - { code: team-full, status: 409, title: The team reached the maximum size of the jam, rule: I3 }
+  - { code: team-registration-closed, status: 409, title: Teams can change only during registration or running, rule: I3 }
+  - { code: submissions-not-open, status: 409, title: Submissions open when the jam is running, rule: I4 }
+  - { code: submission-locked, status: 409, title: The submission deadline and grace period are over, rule: I4 }
+  - { code: rating-closed, status: 409, title: Ratings are accepted only while the jam is in judging, rule: I6 }
+  - { code: conflict-already-declared, status: 409, title: This conflict of interest was already declared, rule: I6 }
+  - { code: extension-not-allowed, status: 409, title: Deadlines can be extended only before submissions close, rule: CS4 }
+  - { code: unsupported-media-type, status: 415, title: The body must be application/json, rule: http }
+  - { code: ai-declaration-required, status: 422, title: This jam requires an AI usage declaration, rule: I5 }
+  - { code: ai-policy-violation, status: 422, title: This jam forbids the use of AI tools, rule: I5 }
+  - { code: criteria-mismatch, status: 422, title: Scores must cover exactly the criteria of the jam, rule: I6 }
+  - { code: idempotency-mismatch, status: 422, title: The Idempotency-Key was used with a different request, rule: I10 }
+  - { code: reserved-criterion-key, status: 422, title: The criterion key ai-usage is reserved, rule: CS1 }
+  - { code: rate-limited, status: 429, title: Too many requests, rule: http }
+  - { code: internal, status: 500, title: Unexpected server error, rule: http }

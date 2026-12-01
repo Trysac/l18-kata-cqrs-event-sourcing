@@ -1,0 +1,342 @@
+asyncapi: 3.0.0
+info:
+  title: KataJam events
+  version: 1.0.0
+  description: |
+    Published language of KataJam. Every message is a CloudEvent 1.0 in structured mode
+    (`application/cloudevents+json`): `type` = `dev.katajam.<context>.<Event>.v1`, `subject` =
+    aggregate id, `traceparent` extension. Order is guaranteed per `subject`.
+    Katas choose the transport (in-process bus, outbox + broker); the contract is the envelope and
+    the payload. In test mode the same events are readable at `GET /__test__/events`.
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+defaultContentType: application/cloudevents+json
+servers:
+  local:
+    host: 127.0.0.1:29200
+    protocol: http
+    description: Reference oracle; events are exposed through the test-mode event log.
+channels:
+  jams:
+    address: katajam.jams
+    description: Jams context events.
+    messages:
+      JamScheduled:
+        $ref: "#/components/messages/JamScheduled"
+      JamPhaseChanged:
+        $ref: "#/components/messages/JamPhaseChanged"
+      ThemeRevealed:
+        $ref: "#/components/messages/ThemeRevealed"
+      DeadlineExtended:
+        $ref: "#/components/messages/DeadlineExtended"
+  teams:
+    address: katajam.teams
+    description: Teams context events.
+    messages:
+      TeamFormed:
+        $ref: "#/components/messages/TeamFormed"
+      MemberJoined:
+        $ref: "#/components/messages/MemberJoined"
+      MemberLeft:
+        $ref: "#/components/messages/MemberLeft"
+      ParticipantDeleted:
+        $ref: "#/components/messages/ParticipantDeleted"
+  submissions:
+    address: katajam.submissions
+    description: Submissions context events.
+    messages:
+      SubmissionCreated:
+        $ref: "#/components/messages/SubmissionCreated"
+      SubmissionRevised:
+        $ref: "#/components/messages/SubmissionRevised"
+      SubmissionLocked:
+        $ref: "#/components/messages/SubmissionLocked"
+  evaluation:
+    address: katajam.evaluation
+    description: Evaluation context events.
+    messages:
+      RatingCast:
+        $ref: "#/components/messages/RatingCast"
+      RatingWithdrawn:
+        $ref: "#/components/messages/RatingWithdrawn"
+  results:
+    address: katajam.results
+    description: Results context events.
+    messages:
+      ResultsPublished:
+        $ref: "#/components/messages/ResultsPublished"
+operations:
+  publishJamsEvents:
+    action: send
+    summary: The jams context publishes its domain events.
+    channel:
+      $ref: "#/channels/jams"
+    messages:
+      - $ref: "#/channels/jams/messages/JamScheduled"
+      - $ref: "#/channels/jams/messages/JamPhaseChanged"
+      - $ref: "#/channels/jams/messages/ThemeRevealed"
+      - $ref: "#/channels/jams/messages/DeadlineExtended"
+  publishTeamsEvents:
+    action: send
+    summary: The teams context publishes its domain events.
+    channel:
+      $ref: "#/channels/teams"
+    messages:
+      - $ref: "#/channels/teams/messages/TeamFormed"
+      - $ref: "#/channels/teams/messages/MemberJoined"
+      - $ref: "#/channels/teams/messages/MemberLeft"
+      - $ref: "#/channels/teams/messages/ParticipantDeleted"
+  publishSubmissionsEvents:
+    action: send
+    summary: The submissions context publishes its domain events.
+    channel:
+      $ref: "#/channels/submissions"
+    messages:
+      - $ref: "#/channels/submissions/messages/SubmissionCreated"
+      - $ref: "#/channels/submissions/messages/SubmissionRevised"
+      - $ref: "#/channels/submissions/messages/SubmissionLocked"
+  publishEvaluationEvents:
+    action: send
+    summary: The evaluation context publishes its domain events.
+    channel:
+      $ref: "#/channels/evaluation"
+    messages:
+      - $ref: "#/channels/evaluation/messages/RatingCast"
+      - $ref: "#/channels/evaluation/messages/RatingWithdrawn"
+  publishResultsEvents:
+    action: send
+    summary: The results context publishes its domain events.
+    channel:
+      $ref: "#/channels/results"
+    messages:
+      - $ref: "#/channels/results/messages/ResultsPublished"
+components:
+  schemas:
+    CloudEventEnvelope:
+      $ref: "../schemas/events.schema.json#/$defs/CloudEvent"
+  messages:
+    JamScheduled:
+      name: JamScheduled
+      title: JamScheduled
+      summary: A jam was created with its schedule.
+      contentType: application/cloudevents+json
+      x-cloudevents-type: dev.katajam.jams.JamScheduled.v1
+      x-subject: Jam id
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/CloudEventEnvelope"
+          - type: object
+            properties:
+              type:
+                const: dev.katajam.jams.JamScheduled.v1
+              data:
+                $ref: "../schemas/events.schema.json#/$defs/JamScheduled"
+    JamPhaseChanged:
+      name: JamPhaseChanged
+      title: JamPhaseChanged
+      summary: A jam moved to its next phase (manual or scheduled).
+      contentType: application/cloudevents+json
+      x-cloudevents-type: dev.katajam.jams.JamPhaseChanged.v1
+      x-subject: Jam id
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/CloudEventEnvelope"
+          - type: object
+            properties:
+              type:
+                const: dev.katajam.jams.JamPhaseChanged.v1
+              data:
+                $ref: "../schemas/events.schema.json#/$defs/JamPhaseChanged"
+    ThemeRevealed:
+      name: ThemeRevealed
+      title: ThemeRevealed
+      summary: The hidden theme became public (jam entered running).
+      contentType: application/cloudevents+json
+      x-cloudevents-type: dev.katajam.jams.ThemeRevealed.v1
+      x-subject: Jam id
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/CloudEventEnvelope"
+          - type: object
+            properties:
+              type:
+                const: dev.katajam.jams.ThemeRevealed.v1
+              data:
+                $ref: "../schemas/events.schema.json#/$defs/ThemeRevealed"
+    DeadlineExtended:
+      name: DeadlineExtended
+      title: DeadlineExtended
+      summary: CS4. The submission deadline and later phases moved.
+      contentType: application/cloudevents+json
+      x-cloudevents-type: dev.katajam.jams.DeadlineExtended.v1
+      x-subject: Jam id
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/CloudEventEnvelope"
+          - type: object
+            properties:
+              type:
+                const: dev.katajam.jams.DeadlineExtended.v1
+              data:
+                $ref: "../schemas/events.schema.json#/$defs/DeadlineExtended"
+    TeamFormed:
+      name: TeamFormed
+      title: TeamFormed
+      summary: A participant created a team and became captain.
+      contentType: application/cloudevents+json
+      x-cloudevents-type: dev.katajam.teams.TeamFormed.v1
+      x-subject: Team id
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/CloudEventEnvelope"
+          - type: object
+            properties:
+              type:
+                const: dev.katajam.teams.TeamFormed.v1
+              data:
+                $ref: "../schemas/events.schema.json#/$defs/TeamFormed"
+    MemberJoined:
+      name: MemberJoined
+      title: MemberJoined
+      summary: A participant joined a team.
+      contentType: application/cloudevents+json
+      x-cloudevents-type: dev.katajam.teams.MemberJoined.v1
+      x-subject: Team id
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/CloudEventEnvelope"
+          - type: object
+            properties:
+              type:
+                const: dev.katajam.teams.MemberJoined.v1
+              data:
+                $ref: "../schemas/events.schema.json#/$defs/Membership"
+    MemberLeft:
+      name: MemberLeft
+      title: MemberLeft
+      summary: A participant left or was removed from a team.
+      contentType: application/cloudevents+json
+      x-cloudevents-type: dev.katajam.teams.MemberLeft.v1
+      x-subject: Team id
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/CloudEventEnvelope"
+          - type: object
+            properties:
+              type:
+                const: dev.katajam.teams.MemberLeft.v1
+              data:
+                $ref: "../schemas/events.schema.json#/$defs/Membership"
+    ParticipantDeleted:
+      name: ParticipantDeleted
+      title: ParticipantDeleted
+      summary: CS5. A participant profile was pseudonymized.
+      contentType: application/cloudevents+json
+      x-cloudevents-type: dev.katajam.teams.ParticipantDeleted.v1
+      x-subject: Participant id
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/CloudEventEnvelope"
+          - type: object
+            properties:
+              type:
+                const: dev.katajam.teams.ParticipantDeleted.v1
+              data:
+                $ref: "../schemas/events.schema.json#/$defs/ParticipantDeleted"
+    SubmissionCreated:
+      name: SubmissionCreated
+      title: SubmissionCreated
+      summary: A team created its submission (version 1).
+      contentType: application/cloudevents+json
+      x-cloudevents-type: dev.katajam.submissions.SubmissionCreated.v1
+      x-subject: Submission id
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/CloudEventEnvelope"
+          - type: object
+            properties:
+              type:
+                const: dev.katajam.submissions.SubmissionCreated.v1
+              data:
+                $ref: "../schemas/events.schema.json#/$defs/SubmissionVersion"
+    SubmissionRevised:
+      name: SubmissionRevised
+      title: SubmissionRevised
+      summary: A team revised its submission.
+      contentType: application/cloudevents+json
+      x-cloudevents-type: dev.katajam.submissions.SubmissionRevised.v1
+      x-subject: Submission id
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/CloudEventEnvelope"
+          - type: object
+            properties:
+              type:
+                const: dev.katajam.submissions.SubmissionRevised.v1
+              data:
+                $ref: "../schemas/events.schema.json#/$defs/SubmissionVersion"
+    SubmissionLocked:
+      name: SubmissionLocked
+      title: SubmissionLocked
+      summary: The jam left running; the submission is final.
+      contentType: application/cloudevents+json
+      x-cloudevents-type: dev.katajam.submissions.SubmissionLocked.v1
+      x-subject: Submission id
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/CloudEventEnvelope"
+          - type: object
+            properties:
+              type:
+                const: dev.katajam.submissions.SubmissionLocked.v1
+              data:
+                $ref: "../schemas/events.schema.json#/$defs/SubmissionLocked"
+    RatingCast:
+      name: RatingCast
+      title: RatingCast
+      summary: A rating was cast or replaced.
+      contentType: application/cloudevents+json
+      x-cloudevents-type: dev.katajam.evaluation.RatingCast.v1
+      x-subject: Submission id
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/CloudEventEnvelope"
+          - type: object
+            properties:
+              type:
+                const: dev.katajam.evaluation.RatingCast.v1
+              data:
+                $ref: "../schemas/events.schema.json#/$defs/RatingCast"
+    RatingWithdrawn:
+      name: RatingWithdrawn
+      title: RatingWithdrawn
+      summary: A rating was withdrawn (by the rater or by a conflict).
+      contentType: application/cloudevents+json
+      x-cloudevents-type: dev.katajam.evaluation.RatingWithdrawn.v1
+      x-subject: Submission id
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/CloudEventEnvelope"
+          - type: object
+            properties:
+              type:
+                const: dev.katajam.evaluation.RatingWithdrawn.v1
+              data:
+                $ref: "../schemas/events.schema.json#/$defs/RatingWithdrawn"
+    ResultsPublished:
+      name: ResultsPublished
+      title: ResultsPublished
+      summary: Final results were published (immutable).
+      contentType: application/cloudevents+json
+      x-cloudevents-type: dev.katajam.results.ResultsPublished.v1
+      x-subject: Jam id
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/CloudEventEnvelope"
+          - type: object
+            properties:
+              type:
+                const: dev.katajam.results.ResultsPublished.v1
+              data:
+                $ref: "../schemas/events.schema.json#/$defs/ResultsPublished"

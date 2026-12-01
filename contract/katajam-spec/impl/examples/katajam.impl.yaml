@@ -1,0 +1,30 @@
+# Example katajam.impl.yaml (schema r2-impl.v1) for the hexagonal + DDD kata L13.
+# Copy it to the root of the kata repository and keep it current; the panel and the conformance
+# image read it.
+schema: r2-impl.v1
+id: l13-kata-hexagonal-ddd
+conformsTo: 1.x
+architecture: hexagonal-ddd
+consistency: strong
+stack:
+  language: TypeScript 5.x
+  runtime: Node.js 24 LTS
+  packageManager: pnpm 10
+  http: Fastify 5
+  database: PostgreSQL 17 (Kysely)
+  testing: Vitest
+  observability: OpenTelemetry JS SDK 2.x
+port: 8080
+commands:
+  up: docker compose up -d --wait
+  seed: node node_modules/r2-katajam-spec/seed/load-via-api.ts --target http://127.0.0.1:8080
+  test: pnpm test
+  conformance: make conformance
+  bench: make bench
+  down: docker compose down
+changeScenarios:
+  CS1: { status: pending }
+  CS2: { status: pending }
+  CS3: { status: pending }
+  CS4: { status: pending }
+  CS5: { status: pending }

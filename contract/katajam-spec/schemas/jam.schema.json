@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://katajam.example/schemas/jam.schema.json",
+  "title": "Jam",
+  "type": "object",
+  "required": [
+    "id",
+    "slug",
+    "title",
+    "ownerId",
+    "phase",
+    "theme",
+    "timeZone",
+    "maxTeamSize",
+    "aiPolicy",
+    "graceMinutes",
+    "minRatings",
+    "judgeWeight",
+    "criteria",
+    "schedule",
+    "createdAt"
+  ],
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/Id" },
+    "slug": { "$ref": "common.schema.json#/$defs/Slug" },
+    "title": { "type": "string", "minLength": 3, "maxLength": 120 },
+    "ownerId": { "$ref": "common.schema.json#/$defs/Id" },
+    "phase": { "$ref": "common.schema.json#/$defs/Phase" },
+    "theme": {
+      "type": ["string", "null"],
+      "description": "I2: null for everyone but the owner until the jam is running."
+    },
+    "timeZone": { "type": "string" },
+    "maxTeamSize": { "type": "integer", "minimum": 1, "maximum": 10 },
+    "aiPolicy": { "$ref": "common.schema.json#/$defs/AiPolicy" },
+    "graceMinutes": { "type": "integer", "minimum": 0, "maximum": 120 },
+    "minRatings": { "type": "integer", "minimum": 1, "maximum": 50 },
+    "judgeWeight": { "type": "integer", "minimum": 1, "maximum": 10 },
+    "judgeWeights": { "$ref": "#/$defs/JudgeWeights" },
+    "criteria": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 9,
+      "items": { "$ref": "#/$defs/Criterion" }
+    },
+    "aiUsageCriterion": { "$ref": "#/$defs/AiUsageCriterion" },
+    "schedule": { "$ref": "#/$defs/Schedule" },
+    "extensions": { "type": "array", "items": { "$ref": "#/$defs/DeadlineExtensionRecord" } },
+    "createdAt": { "$ref": "common.schema.json#/$defs/Instant" }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "Criterion": {
+      "type": "object",
+      "required": ["key", "name", "weight"],
+      "properties": {
+        "key": { "$ref": "common.schema.json#/$defs/CriterionKey" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "weight": { "type": "integer", "minimum": 1, "maximum": 10 }
+      },
+      "additionalProperties": false
+    },
+    "Schedule": {
+      "type": "object",
+      "required": ["startsAt", "submissionDeadline", "judgingEndsAt"],
+      "properties": {
+        "startsAt": { "$ref": "common.schema.json#/$defs/Instant" },
+        "submissionDeadline": { "$ref": "common.schema.json#/$defs/Instant" },
+        "judgingEndsAt": { "$ref": "common.schema.json#/$defs/Instant" }
+      },
+      "additionalProperties": false
+    },
+    "JudgeWeights": {
+      "description": "CS2. Weight per judge type.",
+      "type": "object",
+      "required": ["staff", "guest"],
+      "properties": {
+        "staff": { "type": "integer", "minimum": 1, "maximum": 10 },
+        "guest": { "type": "integer", "minimum": 1, "maximum": 10 }
+      },
+      "additionalProperties": false
+    },
+    "AiUsageCriterion": {
+      "description": "CS1. Adds the reserved criterion ai-usage, rated only on submissions that declare AI use.",
+      "type": "object",
+      "required": ["enabled", "weight"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "weight": { "type": "integer", "minimum": 1, "maximum": 10 }
+      },
+      "additionalProperties": false
+    },
+    "ExtendBy": {
+      "type": "object",
+      "minProperties": 1,
+      "description": "At least one unit must be greater than zero.",
+      "anyOf": [
+        { "required": ["days"], "properties": { "days": { "type": "integer", "minimum": 1 } } },
+        { "required": ["hours"], "properties": { "hours": { "type": "integer", "minimum": 1 } } },
+        {
+          "required": ["minutes"],
+          "properties": { "minutes": { "type": "integer", "minimum": 1 } }
+        }
+      ],
+      "properties": {
+        "days": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 30,
+          "description": "Calendar days in the jam time zone (wall clock kept across DST)."
+        },
+        "hours": { "type": "integer", "minimum": 0, "maximum": 720 },
+        "minutes": { "type": "integer", "minimum": 0, "maximum": 1440 }
+      },
+      "additionalProperties": false
+    },
+    "DeadlineExtensionRecord": {
+      "description": "CS4. One applied extension.",
+      "type": "object",
+      "required": ["extendBy", "reason", "at"],
+      "properties": {
+        "extendBy": { "$ref": "#/$defs/ExtendBy" },
+        "reason": { "type": "string" },
+        "at": { "$ref": "common.schema.json#/$defs/Instant" }
+      },
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,45 @@
+# Manifest for the Portfolio Hub (doc 06 §6.1, mesh block §6 bis). Validate with the hub's
+# validator: node ../portfolio-hub/schema/bin/portfolio-validate.js portfolio.yaml
+schemaVersion: 1
+id: r2-katajam-spec
+title: KataJam spec
+# At most 12 words.
+tagline: One game-jam domain, five architectures, one contract that measures them
+type: developer-tool
+domains: [software-architecture, api-design, testing]
+status: production-ready
+featured: false
+period: { start: '2026-11', end: null }
+role: Architect and sole engineer
+stack: [typescript, openapi, asyncapi, json-schema, graphql, hurl, k6, vitest]
+links:
+  repo: https://github.com/Trysac/r2-katajam-spec
+  demo: null
+  video: null # stays null until program phase F7 produces the video
+  caseStudy: hub
+problem: 'Architecture comparisons use different domains and no numbers; R2 fixes one domain, one contract and one black-box suite so five architectures can be measured against the same 46 scenarios and 5 change scenarios.'
+outcomes:
+  - '46 black-box Hurl scenarios and 13 change-scenario files pass against an executable reference oracle (make ci).'
+  - 'The suite detects 12 of 12 seeded faults (suite mutation score 100 %, evidence/2026-11-20/suite-mutation.json).'
+  - 'Deterministic seed of 3,655 records loads through the API with an exact fingerprint in about 4 s.'
+evidence: []
+highlights: []
+visibility: public
+draft: true
+commercial:
+  name: KataJam spec
+  nameValidated: false
+  elevatorPitch: 'Teams argue about architectures without numbers. KataJam fixes one domain and one black-box suite of 46 scenarios so every architecture is measured on the same changes.'
+  proofs:
+    - 'Suite mutation score 100 % (12/12 seeded faults detected)'
+  audience: 'Engineering leaders and recruiters assessing senior architecture judgement; teams running agent-built software'
+  differentiator: 'Unlike single-architecture showcases, it compares five architectures on the same domain, contract and change scenarios'
+  hook: 'What does a hexagonal architecture really cost you when the business changes the rules?'
+  keywords: [architecture-kata, contract-testing, hurl, openapi, ddd]
+mesh:
+  provides: []
+  consumes: []
+  keys: []
+  resources: []
+  tech: auto
+  related: []

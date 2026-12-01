@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Trysac/r1-aforo-spec/blob/main/contract/schemas/r1-bench.v1.json",
+  "title": "Aforo benchmark result (results/<id>/<date>.json)",
+  "description": "Comparable metrics of one implementation (sheet section 7). Median of 5 runs; marked indicative.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "id", "date", "specVersion", "runner", "indicative", "conformance"],
+  "properties": {
+    "schema": { "const": "r1-bench.v1" },
+    "id": { "type": "string", "pattern": "^(L[0-9]{2}|ORACLE)$" },
+    "name": { "type": "string" },
+    "kind": { "enum": ["api", "web", "reference"] },
+    "date": { "type": "string", "format": "date" },
+    "specVersion": { "type": "string" },
+    "commit": { "type": "string", "pattern": "^[0-9a-f]{7,40}$" },
+    "runner": { "type": "string", "description": "Machine description, e.g. ubuntu-24.04 4 vCPU or local." },
+    "runs": { "type": "integer", "minimum": 1 },
+    "indicative": { "type": "boolean" },
+    "concurrencyStrategy": { "type": "string" },
+    "adr": { "type": "string" },
+    "conformance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hurlPassPct", "schemathesisFailures", "raceInvariantsExact"],
+      "properties": {
+        "hurlPassPct": { "type": "number", "minimum": 0, "maximum": 100 },
+        "hurlTotal": { "type": "integer", "minimum": 0 },
+        "schemathesisFailures": { "type": "integer", "minimum": 0 },
+        "raceInvariantsExact": { "type": "boolean" },
+        "zapHighAlerts": { "type": ["integer", "null"], "minimum": 0 },
+        "securityPassPct": { "type": "number", "minimum": 0, "maximum": 100 },
+        "e2ePassPct": { "type": ["number", "null"], "minimum": 0, "maximum": 100 }
+      }
+    },
+    "runtime": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "coldStartMs": { "type": "number", "minimum": 0 },
+        "rssIdleMiB": { "type": "number", "minimum": 0 },
+        "rssLoadMiB": { "type": "number", "minimum": 0 },
+        "p50Ms": { "type": "number", "minimum": 0 },
+        "p95Ms": { "type": "number", "minimum": 0 },
+        "p99Ms": { "type": "number", "minimum": 0 },
+        "errorRatePct": { "type": "number", "minimum": 0 },
+        "maxRpsP99Under250": { "type": "number", "minimum": 0 }
+      }
+    },
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "imageMiB": { "type": "number", "minimum": 0 },
+        "cveCritical": { "type": "integer", "minimum": 0 },
+        "cveHigh": { "type": "integer", "minimum": 0 },
+        "depsDirect": { "type": "integer", "minimum": 0 },
+        "depsTransitive": { "type": "integer", "minimum": 0 },
+        "licenses": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "code": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "loc": { "type": "integer", "minimum": 0 },
+        "avgCyclomatic": { "type": "number", "minimum": 0 },
+        "coveragePct": { "type": "number", "minimum": 0, "maximum": 100 }
+      }
+    },
+    "web": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "initialJsGzipKiB": { "type": "number", "minimum": 0 },
+        "lcpMs": { "type": "number", "minimum": 0 },
+        "inpMs": { "type": "number", "minimum": 0 },
+        "cls": { "type": "number", "minimum": 0 },
+        "buildSeconds": { "type": "number", "minimum": 0 }
+      }
+    },
+    "factory": { "$ref": "factory-run.v1.json" },
+    "notes": { "type": "string" }
+  }
+}
