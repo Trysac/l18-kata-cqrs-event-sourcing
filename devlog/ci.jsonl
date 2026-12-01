@@ -12,3 +12,4 @@
 {"schema":"devlog.v1","type":"ci","at":"2026-12-01T13:59:10-05:00","branch":"change/cs3","sha":"3b70d98","target":"ci","conclusion":"success","minutes":1.84,"failed_step":null,"tests_total":287,"tests_failed":0}
 {"schema":"devlog.v1","type":"ci","at":"2026-12-01T14:02:26-05:00","branch":"change/cs4","sha":"1941e5f","target":"ci","conclusion":"success","minutes":2.22,"failed_step":null,"tests_total":294,"tests_failed":0}
 {"schema":"devlog.v1","type":"ci","at":"2026-12-01T14:05:21-05:00","branch":"change/cs5","sha":"89f7481","target":"ci","conclusion":"success","minutes":1.92,"failed_step":null,"tests_total":310,"tests_failed":0}
+{"schema":"devlog.v1","type":"ci","at":"2026-12-01T14:28:04-05:00","branch":"fix/change-evidence-schema","sha":"b1c4284","target":"ci","conclusion":"success","minutes":2,"failed_step":null,"tests_total":316,"tests_failed":0}
