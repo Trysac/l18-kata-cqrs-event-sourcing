@@ -57,7 +57,7 @@ async function openStore(kind: ServerOptions["store"]): Promise<StoreHandle> {
 
 export async function createServer(
   opts: ServerOptions,
-): Promise<Chassis<User> & { close(): Promise<void> }> {
+): Promise<Chassis<User> & { eventStore(): EventStore; close(): Promise<void> }> {
   const clock = new TestableClock(opts.testMode ? (opts.clockFixed ?? DEFAULT_TEST_CLOCK) : null);
   const handle = await openStore(opts.store);
   const build = async (store: EventStore) => {
@@ -128,6 +128,8 @@ export async function createServer(
   });
   return {
     ...chassis,
+    /** The event store currently behind the use cases (a test reset swaps it). */
+    eventStore: () => handle.store,
     close: async () => {
       await chassis.app.close();
       current.close();
