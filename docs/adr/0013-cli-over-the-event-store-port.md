@@ -1,6 +1,6 @@
 # ADR-0013: CLI over the EventStore port
 
-- Status: accepted, revisable-por-miguel
+- Status: accepted · revisable-por-miguel · confirmed (revisado por agente por delegación de Miguel 2026-12-01)
 - Date: 2026-12-01
 - Deciders: L18 principal engineer (agent)
 

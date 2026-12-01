@@ -4,8 +4,8 @@
     "id": "l18-kata-cqrs-event-sourcing",
     "architecture": "cqrs-event-sourcing",
     "specVersion": "1.0.0",
-    "commit": "60d0f7b",
-    "measuredAt": "2026-12-01T19:39:46Z",
+    "commit": "f91871e",
+    "measuredAt": "2026-12-01T19:59:28Z",
     "runner": {
       "os": "Windows_NT (local development PC)",
       "cpu": "Intel(R) Core(TM) Ultra 7 258V",
@@ -21,7 +21,7 @@
     "raceInvariantsExact": false,
     "zapHighAlerts": null
   },
-  "code": { "loc": 5498, "coveragePct": 93.93 },
+  "code": { "loc": 5499, "coveragePct": 94.35 },
   "r2": {
     "conformance": {
       "hurlPassed": 59,
@@ -45,7 +45,7 @@
         "adapter-rest": 286,
         "adapter-crypto": 97,
         "adapter-notifications": 183,
-        "server": 157,
+        "server": 158,
         "replay-viewer": 227,
         "cli": 286
       },

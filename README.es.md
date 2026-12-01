@@ -40,7 +40,7 @@ pnpm kata es:replay --to 2000 --seed            # modelo de lectura en una posic
 pnpm kata es:inspect team-<id> --seed           # un stream, decodificado
 ```
 
-Visor de replay: `make viewer && make viewer-serve` → <http://127.0.0.1:21820/> (estático, 684 KB,
+Visor de replay: `make viewer && make viewer-serve` → <http://127.0.0.1:21820/> (estático, 694.877 B,
 deslizador de tiempo sobre el leaderboard, corre los mismos deciders en el navegador).
 
 ### Puertos
@@ -79,10 +79,10 @@ de desarrollo local (Intel Core Ultra 7 258V, 8 vCPU, 32 GB, Windows 11, Node 26
 | Métrica | Valor |
 |---|---|
 | Conformance | 59/59 archivos Hurl (46 base + CS1-CS5) + prod-mode; 476 eventos verificados, 0 inválidos, 14/14 tipos de evento |
-| Cobertura de líneas | 93,93 % (domain/eventstore/projections ≥ 90 % obligatorio) |
-| Mutation score, deciders y proyecciones | 92,32 % (StrykerJS, umbral 85 %) |
-| Tamaño del código | 5.498 líneas no vacías en 42 archivos (sin tests) |
-| Rebuild de la semilla (4.089 eventos) | 19 ms (objetivo < 5 s) |
+| Cobertura de líneas | 94,35 % (domain/eventstore/projections ≥ 90 % obligatorio) |
+| Mutation score, deciders (domain) | 92,32 % (StrykerJS, umbral 85 %) |
+| Tamaño del código | 5.499 líneas no vacías en 42 archivos (sin tests); 5.157 sin líneas solo de comentario |
+| Rebuild de la semilla (4.089 eventos) | 12 ms para `leaderboard_live` (`pnpm kata es:rebuild leaderboard_live --seed`, una ejecución; objetivo < 5 s) |
 | Rebuild de 1 M de eventos (1.001.805 eventos, 882.000 streams, memoria) | 3,34 s, ≈ 300.000 eventos/s |
 | Replay de arranque del lado de escritura con 1 M de eventos | 10,3 s (runtime en memoria; el objetivo de 5 s aplica al almacén durable, ADR-0020) |
 | Heap tras el arranque con 1 M de eventos | 2,26 GB |
@@ -112,8 +112,8 @@ relacional; L18 guarda un log de eventos y deriva todas las lecturas.
 | | L13 hexagonal + DDD | L18 CQRS + ES |
 |---|---|---|
 | Conformance | 59/59 + prod-mode | 59/59 + prod-mode |
-| Líneas / archivos de código | 5.862 / 36 | 5.498 / 42 |
-| Cobertura de líneas | 93,65 % | 93,93 % |
+| Líneas de código / archivos (no vacías, sin líneas solo de comentario) | 5.862 / 36 | 5.157 / 42 |
+| Cobertura de líneas | 93,65 % | 94,35 % |
 | Mutation score (núcleo) | 93,44 % | 92,32 % |
 | Lecturas | fuertes | eventuales, `?minPosition=` para read-your-writes |
 | Historia y auditoría | tabla de auditoría | el propio log; viaje en el tiempo `asOf`; inspección de streams |

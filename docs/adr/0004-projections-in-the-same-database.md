@@ -1,6 +1,6 @@
 # ADR-0004: Projections in the same database, checkpointed, eventual by default
 
-- Status: accepted
+- Status: accepted · amended by ADR-0012, ADR-0015
 - Date: 2026-12-01
 - Deciders: L18 principal engineer (agent)
 

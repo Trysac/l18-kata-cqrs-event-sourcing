@@ -1,6 +1,6 @@
 # ADR-0014: Extension endpoints — asOf leaderboard, stream inspection, projection lag
 
-- Status: accepted · revisable-por-miguel
+- Status: accepted · revisable-por-miguel · confirmed (revisado por agente por delegación de Miguel 2026-12-01)
 - Date: 2026-12-01
 - Feature: F005 (SPEC §2)
 
