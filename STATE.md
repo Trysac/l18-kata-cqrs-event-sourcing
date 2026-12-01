@@ -1,6 +1,6 @@
 # Kata CQRS + event sourcing — state
 
-Last update: 2026-12-01 (E2 deciders green: 111 domain tests, coverage 99.7 % statements, ADR-0009 and ADR-0010)
+Last update: 2026-12-01 (E3 read side green: 163 tests, lines 92.9 %, hurl-lite base 46/46 + CS 13/13 + prod-mode, ADR-0012)
 Phase: F1 — Event store, deciders and projections green on the KataJam suite
 
 ## Waiting on Miguel
@@ -13,7 +13,7 @@ Phase: F1 — Event store, deciders and projections green on the KataJam suite
 - none
 
 ## Next step
-- E3: projection runner, six projections, application handlers and REST server green on the base suite (T4).
+- T5: CLI es:rebuild, es:replay, es:inspect.
 
 ## Blocks
 | Block | Content | Status | Verify |

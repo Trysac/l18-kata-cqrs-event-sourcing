@@ -144,7 +144,16 @@ export function declareConflict(
   sub: SubmissionState,
   jam: Jam | null,
   ballot: BallotState,
-): { conflict: { id: string; submissionId: string; raterId: string; reason?: string; createdAt: string }; events: Emitted[] } {
+): {
+  conflict: {
+    id: string;
+    submissionId: string;
+    raterId: string;
+    reason?: string;
+    createdAt: string;
+  };
+  events: Emitted[];
+} {
   if (cmd.actor.role === "organizer") throw forbidden("organizers do not rate");
   if (!sub || !jam) throw notFound("submission");
   if (PHASES.indexOf(jam.phase) >= PHASES.indexOf("results")) {
@@ -158,11 +167,18 @@ export function declareConflict(
       streamId: streams.ballot(cmd.actor.id, sub.id),
       event: {
         type: "ConflictDeclared",
-        data: { conflictId: cmd.conflictId, submissionId: sub.id, raterId: cmd.actor.id, ...reason, at },
+        data: {
+          conflictId: cmd.conflictId,
+          submissionId: sub.id,
+          raterId: cmd.actor.id,
+          ...reason,
+          at,
+        },
       },
     },
   ];
-  if (ballot.rating) events.push(withdrawn(cmd.actor.id, sub.id, jam.slug, "conflict-declared", cmd.now));
+  if (ballot.rating)
+    events.push(withdrawn(cmd.actor.id, sub.id, jam.slug, "conflict-declared", cmd.now));
   return {
     conflict: {
       id: cmd.conflictId,

@@ -13,17 +13,19 @@ import type { Jam } from "./jam.ts";
 import { isMember, type TeamState } from "./team.ts";
 import { after, instant, isoFull } from "./time.ts";
 
-export type SubmissionState = (SubmissionContent & {
-  id: string;
-  jamId: string;
-  jamSlug: string;
-  teamId: string;
-  version: number;
-  late: boolean;
-  locked: boolean;
-  createdAt: string;
-  updatedAt: string;
-}) | null;
+export type SubmissionState =
+  | (SubmissionContent & {
+      id: string;
+      jamId: string;
+      jamSlug: string;
+      teamId: string;
+      version: number;
+      late: boolean;
+      locked: boolean;
+      createdAt: string;
+      updatedAt: string;
+    })
+  | null;
 
 export type Submission = NonNullable<SubmissionState>;
 
@@ -75,7 +77,8 @@ export function putSubmission(
     throw rejected("not-team-member", "only team members may change the submission");
   }
   const idx = PHASES.indexOf(jam.phase);
-  if (idx < PHASES.indexOf("running")) throw rejected("submissions-not-open", `jam is ${jam.phase}`);
+  if (idx < PHASES.indexOf("running"))
+    throw rejected("submissions-not-open", `jam is ${jam.phase}`);
   if (idx > PHASES.indexOf("running")) {
     throw rejected("submission-locked", "the deadline and the grace period are over");
   }

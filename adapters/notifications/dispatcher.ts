@@ -1,0 +1,59 @@
+// Integration dispatcher (ADR-0012): the log itself is the outbox. A cursor on the published-event
+// sequence hands every CloudEvent after it to the notifiers in order, then advances. The cursor
+// lives in memory: a restart starts from the head of the log (delivery is at least once while the
+// process runs; a durable cursor is a docker-phase task).
+import type { Notifier } from "#application/ports.ts";
+
+export interface PublishedLog {
+  events(after: number): Promise<{ seq: number; event: Record<string, unknown> }[]>;
+}
+
+export class LogDispatcher {
+  private readonly log: PublishedLog;
+  private readonly notifiers: Notifier[];
+  private running: Promise<void> = Promise.resolve();
+  private cursor: number;
+
+  constructor(log: PublishedLog, notifiers: Notifier[], from = 0) {
+    this.log = log;
+    this.notifiers = notifiers;
+    this.cursor = from;
+  }
+
+  /** Sequence number of the last event handed to every notifier. */
+  get position(): number {
+    return this.cursor;
+  }
+
+  /** Moves the cursor (reset: the log starts over). */
+  rewind(to: number): void {
+    this.cursor = to;
+  }
+
+  /**
+   * Dispatches the events after the cursor; calls are serialized so each event is handed over
+   * once. A failing notifier stops the run before the cursor passes its event, so the next
+   * dispatch retries it. The chain continues from a settled promise.
+   */
+  dispatch(): Promise<void> {
+    const run = this.running.then(() => this.drain());
+    this.running = run.catch(() => undefined);
+    return run;
+  }
+
+  private async drain(): Promise<void> {
+    for (const { seq, event } of await this.log.events(this.cursor)) {
+      for (const n of this.notifiers) await n.notify(event);
+      this.cursor = seq;
+    }
+  }
+}
+
+/** E-mail notifications are rendered and logged locally; SMTP (Mailpit) is a Docker-phase task. */
+export class LogNotifier implements Notifier {
+  readonly sent: Record<string, unknown>[] = [];
+  async notify(event: Record<string, unknown>): Promise<void> {
+    if (this.sent.length >= 1000) this.sent.shift();
+    this.sent.push(event);
+  }
+}

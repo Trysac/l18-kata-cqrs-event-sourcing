@@ -1,6 +1,12 @@
 // ResultSheet decider (I7, I8): results are computed once, when the jam enters `results`, and
 // never recomputed on read.
-import { streams, type Criterion, type Emitted, type FinalEntry, type ResultsEvent } from "./events.ts";
+import {
+  streams,
+  type Criterion,
+  type Emitted,
+  type FinalEntry,
+  type ResultsEvent,
+} from "./events.ts";
 import { computeResults, type ScoringRating } from "./scoring.ts";
 import { instant } from "./time.ts";
 

@@ -17,7 +17,16 @@ import {
   type Schedule,
 } from "./events.ts";
 import { publishResults, type JamWorld } from "./results.ts";
-import { after, before, instant, isoFull, isoSecond, isTimeZone, notBefore, parseInstant } from "./time.ts";
+import {
+  after,
+  before,
+  instant,
+  isoFull,
+  isoSecond,
+  isTimeZone,
+  notBefore,
+  parseInstant,
+} from "./time.ts";
 
 export type JamState =
   | (Omit<JamScheduledData, "at" | "jamId"> & {
@@ -36,7 +45,14 @@ export const initialJam: JamState = null;
 export function evolveJam(s: JamState, e: JamEvent): JamState {
   if (e.type === "JamScheduled") {
     const { at, jamId, ...rest } = e.data;
-    return { ...rest, id: jamId, phase: "draft", extensions: [], createdAt: isoSecond(at), lastTransitionAt: null };
+    return {
+      ...rest,
+      id: jamId,
+      phase: "draft",
+      extensions: [],
+      createdAt: isoSecond(at),
+      lastTransitionAt: null,
+    };
   }
   if (!s) return s;
   switch (e.type) {
@@ -157,7 +173,10 @@ const closesAt = (jam: Jam) =>
   instant(jam.schedule.submissionDeadline).add({ minutes: jam.graceMinutes });
 
 /** The scheduled transition due at `now`, if any (I1). */
-function dueTransition(jam: Jam, now: Temporal.Instant): { to: Phase; at: Temporal.Instant } | null {
+function dueTransition(
+  jam: Jam,
+  now: Temporal.Instant,
+): { to: Phase; at: Temporal.Instant } | null {
   if (jam.phase === "registration" && notBefore(now, instant(jam.schedule.startsAt))) {
     return { to: "running", at: instant(jam.schedule.startsAt) };
   }
@@ -198,7 +217,10 @@ function enter(
   if (to === "running") {
     out.push({
       streamId: id,
-      event: { type: "ThemeRevealed", data: { jamId: jam.id, slug: jam.slug, theme: jam.theme, at: time } },
+      event: {
+        type: "ThemeRevealed",
+        data: { jamId: jam.id, slug: jam.slug, theme: jam.theme, at: time },
+      },
     });
   }
   if (jam.phase === "running") {
