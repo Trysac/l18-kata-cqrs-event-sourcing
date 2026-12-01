@@ -63,7 +63,7 @@
       "spec_ref": "SPEC.md",
       "verification_cmd": "pnpm exec vitest run test/upcasting",
       "steps": ["focused tests green", "make ci green"],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F008",

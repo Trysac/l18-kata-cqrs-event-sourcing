@@ -1,6 +1,6 @@
 # Kata CQRS + event sourcing — state
 
-Last update: 2026-12-01 (E3 retro BLOCK closed: `?minPosition=` wait, ADR-0015; make ci OK, 191 tests, lines 94 %)
+Last update: 2026-12-01 (F007 upcasting RatingCast v1->v2, ADR-0016; make ci OK, 201 tests; diff-reviewer PASS)
 Phase: F1 — Event store, deciders and projections green on the KataJam suite
 
 ## Waiting on Miguel
@@ -13,7 +13,7 @@ Phase: F1 — Event store, deciders and projections green on the KataJam suite
 - none
 
 ## Next step
-- T6: upcasting corpus and crypto-shredding (F007, F008).
+- T6: crypto-shredding (F008, ADR-0006, SPEC §7).
 
 ## Blocks
 | Block | Content | Status | Verify |
