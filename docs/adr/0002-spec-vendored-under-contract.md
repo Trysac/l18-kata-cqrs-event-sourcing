@@ -1,6 +1,6 @@
 # ADR-0002: Vendor the spec at contract/katajam-spec and license MIT on a private repo
 
-- Status: accepted (revisable-por-miguel)
+- Status: accepted (revisable-por-miguel) · confirmed (revisado por agente por delegación de Miguel 2026-12-01)
 - Date: 2026-12-01
 - Deciders: L18 principal engineer (agent)
 
@@ -20,3 +20,6 @@ stay private until Miguel decides.
 - Paths differ from L13 (`contract/` instead of `vendor/`); the shared platform file `http.ts`
   points to the new directory.
 - Publishing (and GitHub Pages for the viewer) waits on Miguel.
+
+## Review (2026-12-01)
+Verdict: **confirm**, revisado por agente por delegación de Miguel 2026-12-01. A fresh-context reviewer read only SPEC, the ADRs and the code.

@@ -1,6 +1,6 @@
 # ADR-0018: Replay viewer runs the real use cases in the browser
 
-- Status: accepted · revisable-por-miguel (default hasher moved to the composition root)
+- Status: accepted · revisable-por-miguel (default hasher moved to the composition root) · confirmed (revisado por agente por delegación de Miguel 2026-12-01)
 - Date: 2026-12-01
 - Feature: F009 (SPEC §2, ADR-0003, ADR-0007)
 
@@ -35,3 +35,8 @@ hash), which a browser bundle cannot carry.
 - Alternative rejected: ship a precomputed event log and fold only projections. Smaller work in
   the browser, but the deciders would not run, which is the point of the viewer.
 - Alternative rejected: a browser polyfill for `node:crypto`. More bytes and a hidden Node seam.
+
+## Review (2026-12-01)
+Verdict: **confirm**, revisado por agente por delegación de Miguel 2026-12-01. A fresh-context reviewer read only SPEC, the ADRs and the code.
+Notes:
+- The viewer builds the use cases without a hasher; safe only while the seed has no participant deletion (already a recorded consequence).

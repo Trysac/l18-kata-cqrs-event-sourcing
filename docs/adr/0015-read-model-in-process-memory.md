@@ -1,6 +1,6 @@
 # ADR-0015: Read model in process memory, rebuilt at boot (amends ADR-0004)
 
-- Status: accepted · revisable-por-miguel
+- Status: accepted · revisable-por-miguel · confirmed (revisado por agente por delegación de Miguel 2026-12-01)
 - Date: 2026-12-01
 - Amends: ADR-0004 (storage bullet only); SPEC §6
 - Found by: retroactive E3 diff-reviewer (BLOCK, 2026-12-01)
@@ -27,3 +27,9 @@ memory, and replays the log from position 0 at boot. Nothing recorded that chang
   boot replay of the volume test exceeds 5 s (measured in T9).
 - Alternative rejected for v1: persisted read tables — matches ADR-0004 but adds a second copy of
   every view to migrate, with no reader that needs it today.
+
+## Review (2026-12-01)
+Verdict: **confirm**, revisado por agente por delegación de Miguel 2026-12-01. A fresh-context reviewer read only SPEC, the ADRs and the code.
+Notes:
+- All six checkpoints advance together on every apply (`packages/projections/src/read-model.ts`), so per-projection lag cannot diverge today: "one checkpoint per projection" is nominal.
+- A non-numeric `?minPosition=` becomes `NaN` and waits the full 2 s instead of answering 400 (`packages/application/src/usecases.ts`); follow-up.
