@@ -2,7 +2,6 @@
 // decider, append its events as one atomic batch with command metadata. Queries: wait for the
 // projector to reach the head of the log and read the read model (eventual consistency, bounded
 // by the wait). Scheduled transitions are decided lazily before every command and query, as in L13.
-import { createHash, randomUUID } from "node:crypto";
 import { castRating, declareConflict, withdrawRating } from "#domain/ballot.ts";
 import { invalid, notFound } from "#domain/errors.ts";
 import type { Emitted, ExtendBy, JudgeType, Phase, Role } from "#domain/events.ts";
@@ -80,8 +79,11 @@ const EVENT_TYPE = /^dev\.katajam\.[a-z]+\.[A-Za-z]+\.v1$/;
 const TEAMS_OPEN: readonly Phase[] = ["registration", "running"];
 const MIN_POSITION_WAIT_MS = 2_000;
 const PAGE = 1000;
-const nodeHasher: Hasher = {
-  sha256Hex: (text) => createHash("sha256").update(text).digest("hex"),
+/** The composition root wires the real hasher; the core stays Node-free (ADR-0018). */
+const unwiredHasher: Hasher = {
+  sha256Hex: () => {
+    throw new Error("hasher port not wired");
+  },
 };
 
 export function createUseCases(d: Dependencies) {
@@ -90,7 +92,7 @@ export function createUseCases(d: Dependencies) {
   const store = upcastingStore(d.vault ? personalDataStore(d.store, d.vault) : d.store, upcast);
   // stream inspection never opens envelopes (SPEC §10)
   const sealedStore = upcastingStore(d.store, upcast);
-  const hasher = d.hasher ?? nodeHasher;
+  const hasher = d.hasher ?? unwiredHasher;
   const waitMs = d.readWaitMs ?? 2000;
   const index = new WriteIndex();
   const published: { seq: number; event: Record<string, unknown> }[] = [];
@@ -134,7 +136,7 @@ export function createUseCases(d: Dependencies) {
     const byStream = new Map<string, NewEvent[]>();
     const metadata = {
       actor: actorId,
-      commandId: randomUUID(),
+      commandId: globalThis.crypto.randomUUID(),
       ...(ctx.traceparent ? { traceparent: ctx.traceparent } : {}),
     };
     for (const { streamId, event } of emitted) {

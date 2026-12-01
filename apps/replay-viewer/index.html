@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>KataJam replay viewer</title>
+    <style>
+      body {
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+        margin: 2rem auto;
+        max-width: 56rem;
+        padding: 0 1rem;
+        color: #1b1b1f;
+      }
+      h1 {
+        font-size: 1.4rem;
+        margin: 0 0 0.25rem;
+      }
+      .controls {
+        display: grid;
+        gap: 0.75rem;
+        margin: 1.25rem 0;
+      }
+      input[type="range"] {
+        width: 100%;
+      }
+      output {
+        font-variant-numeric: tabular-nums;
+        font-weight: 600;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-variant-numeric: tabular-nums;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 0.35rem 0.5rem;
+        border-bottom: 1px solid #ddd;
+      }
+      th {
+        font-weight: 600;
+      }
+      .muted {
+        color: #5c5c66;
+      }
+      .badge {
+        display: inline-block;
+        padding: 0 0.5rem;
+        border-radius: 0.5rem;
+        background: #eef;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #141417;
+          color: #e8e8ec;
+        }
+        th,
+        td {
+          border-color: #333;
+        }
+        .muted {
+          color: #a0a0aa;
+        }
+        .badge {
+          background: #2a2a40;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>KataJam replay viewer</h1>
+    <p class="muted" id="summary">Replaying the seed through the deciders…</p>
+    <div class="controls">
+      <label
+        >Jam
+        <select id="jam"></select
+      ></label>
+      <label>
+        Leaderboard as of <output id="at"></output>
+        <input id="slider" type="range" min="0" max="0" step="1" value="0" disabled />
+      </label>
+    </div>
+    <p><span class="badge" id="status"></span></p>
+    <table>
+      <thead id="head"></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

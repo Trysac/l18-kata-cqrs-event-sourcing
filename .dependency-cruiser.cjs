@@ -34,6 +34,25 @@ module.exports = {
       to: { path: "^(adapters|apps|cli|packages/shared)/" },
     },
     {
+      name: "core-is-node-free",
+      comment:
+        "Domain, event store, projections and application also run in the browser replay viewer (ADR-0018): no Node core modules.",
+      severity: "error",
+      from: { path: "^packages/(domain|eventstore|projections|application)/src/" },
+      to: { dependencyTypes: ["core"] },
+    },
+    {
+      name: "viewer-runs-the-core-only",
+      comment:
+        "The replay viewer bundles the same deciders, store and projections as the server, nothing else (ADR-0018).",
+      severity: "error",
+      from: { path: "^apps/replay-viewer/src/" },
+      to: {
+        pathNot:
+          "^(apps/replay-viewer/src|packages/(domain|eventstore|projections|application)/src|contract/katajam-spec/seed/snapshot)/",
+      },
+    },
+    {
       name: "adapters-do-not-know-each-other",
       severity: "error",
       from: { path: "^adapters/([^/]+)/" },

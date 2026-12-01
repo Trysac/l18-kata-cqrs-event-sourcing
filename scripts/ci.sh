@@ -25,6 +25,7 @@ mkdir -p reports
 step format   $PNPM exec prettier --check .
 step lint     $PNPM exec eslint .
 step types    node node_modules/typescript7/bin/tsc -p tsconfig.json
+if [ -f apps/replay-viewer/tsconfig.json ]; then step types-viewer node node_modules/typescript7/bin/tsc -p apps/replay-viewer/tsconfig.json; fi
 step deps     $PNPM exec depcruise $(dirs packages adapters apps cli) --config .dependency-cruiser.cjs
 step unit     $PNPM exec vitest run --coverage --passWithNoTests
 if [ -f scripts/readme-tables.ts ]; then step readme-tables node scripts/readme-tables.ts --check; fi
