@@ -47,4 +47,6 @@ export interface PersonalDataVault {
   seal(participantId: string, plaintext: string): Envelope;
   open(envelope: Envelope): string;
   erase(participantId: string, at: string): void;
+  /** True once the key that sealed this envelope is gone (or was never known). */
+  isErased(envelope: Envelope): boolean;
 }
