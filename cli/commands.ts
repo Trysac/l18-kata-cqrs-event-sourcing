@@ -82,6 +82,13 @@ function view(rm: ReadModel, projection: ProjectionName): unknown {
   }
 }
 
+/** SHA-256 of a projection's view; equal digests mean equal query results. */
+export function digestOf(rm: ReadModel, projection: ProjectionName): string {
+  return createHash("sha256")
+    .update(JSON.stringify(view(rm, projection)))
+    .digest("hex");
+}
+
 export interface RebuildResult {
   projection: ProjectionName;
   events: number;
@@ -99,9 +106,7 @@ export async function rebuild(store: EventStore, projection: string): Promise<Re
   const rm = createReadModel();
   const events = await fold(store, rm);
   const ms = Math.round(performance.now() - started);
-  const digest = createHash("sha256")
-    .update(JSON.stringify(view(rm, name)))
-    .digest("hex");
+  const digest = digestOf(rm, name);
   return {
     projection: name,
     events,
