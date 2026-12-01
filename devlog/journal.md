@@ -40,3 +40,10 @@
   the sealed log, a live key is served as its envelope and an erased one as `[erased]` (port
   `isErased`, ADR-0017 amended). RED 2283267 → GREEN 6d0598f. `make ci` OK, 261 tests. Closing
   diff-reviewer PASS.
+- T7/F009: replay viewer (ADR-0018, revisable-por-miguel). The seed NDJSON runs in the browser
+  through the real use cases over the memory store (clock per record, seeded ids), reaches the
+  expected fingerprint and the 49 expected rejections; a 6-hour slider reads `leaderboardAsOf`.
+  The application layer is now Node-free (`globalThis.crypto.randomUUID`, hasher wired by the
+  server), enforced by `core-is-node-free` and `viewer-runs-the-core-only`. RED 127d4a3 → GREEN
+  dabe667. `make ci` OK, 268 tests; `make viewer` 694,877 bytes. Checked in the browser on 21820.
+  Closing diff-reviewer PASS.

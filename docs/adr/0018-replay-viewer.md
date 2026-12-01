@@ -28,7 +28,8 @@ hash), which a browser bundle cannot carry.
   preview on 127.0.0.1:21820. `make ci` typechecks the viewer with DOM libs (`types-viewer`).
 
 ## Consequences
-- The first build is about 695 KB, the seed being most of it; the replay takes well under 1 s.
+- The first build is about 695 KB in one chunk, the seed being most of it. In the browser the
+  replay, 4,089 events and 49 rejections, renders the final board on load.
 - Every `createUseCases` caller that deletes participants must pass `hasher`; today only the
   server does.
 - Alternative rejected: ship a precomputed event log and fold only projections. Smaller work in

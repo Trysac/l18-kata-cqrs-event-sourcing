@@ -81,7 +81,7 @@
       "spec_ref": "SPEC.md",
       "verification_cmd": "make viewer",
       "steps": ["focused tests green", "make ci green"],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F010",
