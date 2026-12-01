@@ -1,12 +1,12 @@
 # Kata CQRS + event sourcing — state
 
-Last update: 2026-12-01 (CS2-CS5 fresh re-review BLOCK → fixed, E111; make ci OK)
+Last update: 2026-12-01 (T12: ADR-0002, 0008, 0015, 0017, 0018 confirmed by delegated agent review; make ci OK)
 Phase: F1 — Event store, deciders and projections green on the KataJam suite
 
 ## Waiting on Miguel
 - Make the repository public (sheet says public; wave rule keeps it private) (since 2026-12-01; ref odd/tasks/l18.md T11)
 - Authorize the Docker phase (since 2026-12-01; ref odd/tasks/docker-phase.md D1-D4)
-- Confirm or overrule the `revisable-por-miguel` ADRs 0002, 0008, 0014, 0015, 0016, 0017, 0018 and 0019 (0015: read model in memory instead of `read` tables; 0017: master key only in process memory; 0018: SHA-256 hasher wired only by the server; 0019: CS built with the base, change branches only turn them on) (since 2026-12-01; ref odd/tasks/l18.md T12)
+- Confirm or overrule the `revisable-por-miguel` ADRs 0014, 0016 and 0019 (0019: CS built with the base, change branches only turn them on); 0002, 0008, 0015, 0017 and 0018 were confirmed by an agent by Miguel's delegation on 2026-12-01 (since 2026-12-01; ref odd/tasks/l18.md T12)
 
 ## Blocked
 - none
