@@ -1,0 +1,33 @@
+{
+  "scenario": "CS4",
+  "filesTouched": 2,
+  "linesAdded": 5,
+  "linesDeleted": 1,
+  "testsBroken": 0,
+  "contextsTouched": [
+    "jams"
+  ],
+  "ciMinutes": 2.22,
+  "branchFiles": [
+    "kata.config.json",
+    "test/change-scenarios/cs4.test.ts"
+  ],
+  "preLanded": {
+    "note": "estimate (ADR-0019): source files and lines naming the scenario's contract terms",
+    "names": [
+      "deadline-extensions",
+      "DeadlineExtended",
+      "extendDeadline"
+    ],
+    "files": [
+      "adapters/rest/rest.ts",
+      "packages/application/src/integration.ts",
+      "packages/application/src/usecases.ts",
+      "packages/application/src/write-index.ts",
+      "packages/domain/src/events.ts",
+      "packages/domain/src/jam.ts",
+      "packages/projections/src/read-model.ts"
+    ],
+    "matchingLines": 12
+  }
+}
