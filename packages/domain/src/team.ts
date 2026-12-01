@@ -65,7 +65,11 @@ function assertTeamsOpen(jam: Jam): void {
 const alreadyInTeam = () =>
   rejected("already-in-team", "the participant already belongs to a team in this jam");
 
-const joined = (team: { id: string; jamId: string; jamSlug: string }, participantId: string, at: string): Emitted => ({
+const joined = (
+  team: { id: string; jamId: string; jamSlug: string },
+  participantId: string,
+  at: string,
+): Emitted => ({
   streamId: streams.team(team.id),
   event: {
     type: "MemberJoined",
@@ -95,7 +99,14 @@ export function createTeam(
       streamId: streams.team(cmd.teamId),
       event: {
         type: "TeamFormed",
-        data: { teamId: cmd.teamId, jamId: jam.id, jamSlug: jam.slug, name: cmd.name, captainId: cmd.actor.id, at },
+        data: {
+          teamId: cmd.teamId,
+          jamId: jam.id,
+          jamSlug: jam.slug,
+          name: cmd.name,
+          captainId: cmd.actor.id,
+          at,
+        },
       },
     },
     joined(team, cmd.actor.id, at),
@@ -143,7 +154,13 @@ export function leaveTeam(team: Team, participantId: string, now: Temporal.Insta
     streamId: streams.team(team.id),
     event: {
       type: "MemberLeft",
-      data: { teamId: team.id, jamId: team.jamId, jamSlug: team.jamSlug, participantId, at: isoFull(now) },
+      data: {
+        teamId: team.id,
+        jamId: team.jamId,
+        jamSlug: team.jamSlug,
+        participantId,
+        at: isoFull(now),
+      },
     },
   };
 }

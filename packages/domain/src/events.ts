@@ -72,21 +72,48 @@ export type JamEvent =
   | Ev<"JamScheduled", JamScheduledData>
   | Ev<
       "JamPhaseChanged",
-      { jamId: string; slug: string; from: Phase; to: Phase; trigger: "manual" | "schedule"; at: string }
+      {
+        jamId: string;
+        slug: string;
+        from: Phase;
+        to: Phase;
+        trigger: "manual" | "schedule";
+        at: string;
+      }
     >
   | Ev<"ThemeRevealed", { jamId: string; slug: string; theme: string; at: string }>
   | Ev<
       "DeadlineExtended",
-      { jamId: string; slug: string; extendBy: ExtendBy; reason: string; schedule: Schedule; at: string }
+      {
+        jamId: string;
+        slug: string;
+        extendBy: ExtendBy;
+        reason: string;
+        schedule: Schedule;
+        at: string;
+      }
     >;
 
 export type TeamEvent =
   | Ev<
       "TeamFormed",
-      { teamId: string; jamId: string; jamSlug: string; name: string; captainId: string; at: string }
+      {
+        teamId: string;
+        jamId: string;
+        jamSlug: string;
+        name: string;
+        captainId: string;
+        at: string;
+      }
     >
-  | Ev<"MemberJoined", { teamId: string; jamId: string; jamSlug: string; participantId: string; at: string }>
-  | Ev<"MemberLeft", { teamId: string; jamId: string; jamSlug: string; participantId: string; at: string }>;
+  | Ev<
+      "MemberJoined",
+      { teamId: string; jamId: string; jamSlug: string; participantId: string; at: string }
+    >
+  | Ev<
+      "MemberLeft",
+      { teamId: string; jamId: string; jamSlug: string; participantId: string; at: string }
+    >;
 
 export type SubmissionContent = {
   title: string;
