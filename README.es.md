@@ -68,7 +68,7 @@ adapters/{pg,rest,crypto,notifications}   apps/server   apps/replay-viewer   cli
 
 dependency-cruiser aplica las reglas de dependencias en `make ci`. Detalle:
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Operación: [docs/RUNBOOK.md](docs/RUNBOOK.md).
-Decisiones: [docs/adr/](docs/adr/) (19 ADR). Escenarios de cambio:
+Decisiones: [docs/adr/](docs/adr/) (20 ADR). Escenarios de cambio:
 [docs/CHANGE-SCENARIOS.md](docs/CHANGE-SCENARIOS.md).
 
 ## Mediciones
@@ -84,7 +84,7 @@ de desarrollo local (Intel Core Ultra 7 258V, 8 vCPU, 32 GB, Windows 11, Node 26
 | Tamaño del código | 5.498 líneas no vacías en 42 archivos (sin tests) |
 | Rebuild de la semilla (4.089 eventos) | 19 ms (objetivo < 5 s) |
 | Rebuild de 1 M de eventos (1.001.805 eventos, 882.000 streams, memoria) | 3,34 s, ≈ 300.000 eventos/s |
-| Replay de arranque del lado de escritura con 1 M de eventos | 10,3 s (por encima del umbral de revisión de 5 s de ADR-0015) |
+| Replay de arranque del lado de escritura con 1 M de eventos | 10,3 s (runtime en memoria; el objetivo de 5 s aplica al almacén durable, ADR-0020) |
 | Heap tras el arranque con 1 M de eventos | 2,26 GB |
 | Cargar un stream de 10.000 eventos | 68,8 ms con fold completo, 0,6 ms desde un snapshot |
 
@@ -93,14 +93,16 @@ start, imagen de contenedor, ZAP.
 
 ### Hallazgos del test de volumen
 
-- **Los command handlers no usan snapshots.** ADR-0005 y SPEC §4 describen un snapshot cada 100
-  eventos; el event store implementa `saveSnapshot`/`loadSnapshot` y su efecto se mide arriba, pero
-  los handlers cargan el estado desde el índice de escritura en memoria (ADR-0009) y nunca leen
-  snapshots. Implementar o reemplazar ADR-0005: lo decide Miguel.
-- **El replay de arranque supera el umbral de ADR-0015.** Con 1 M de eventos el lado de escritura
-  tarda 10,3 s en reconstruir su índice y el modelo de lectura al arrancar (umbral 5 s), con 2,26 GB
-  de heap. Con el tamaño de la semilla el arranque es instantáneo. ADR-0015 pide revisarlo:
-  proyecciones persistentes o arranque desde snapshots. Lo decide Miguel.
+- **Los command handlers no usan snapshots.** El event store implementa
+  `saveSnapshot`/`loadSnapshot` y su efecto se mide arriba, pero los handlers leen el estado del
+  índice de escritura en memoria (ADR-0009), que ya contiene todos los agregados. ADR-0020 acota
+  ADR-0005: los snapshots son una capacidad del almacén hasta que el almacén durable los use al
+  arrancar.
+- **El replay de arranque supera el antiguo umbral de ADR-0015.** Con 1 M de eventos el lado de
+  escritura tarda 10,3 s en reconstruir su índice y el modelo de lectura (disparador de 5 s), con
+  2,26 GB de heap. El runtime en memoria arranca vacío tras un reinicio, así que ADR-0020 lleva el
+  objetivo de 5 s al almacén durable: arranque desde un snapshot persistido más la cola, medido en
+  la corrida de volumen de la fase Docker (D4).
 
 ## Comparación con L13
 

@@ -78,15 +78,15 @@ dependency-cruiser (`.dependency-cruiser.cjs`) enforces, with severity error in 
 CS1-CS5 were built with the base against the full contract; each `change/csN` branch turns one on
 by listing it in `kata.config.json` `changeScenarios` (ADR-0019). See [CHANGE-SCENARIOS.md](CHANGE-SCENARIOS.md).
 
-## Known gaps (needs Miguel)
+## Known gaps
 
 - **Snapshots are not in the load path.** ADR-0005 describes a snapshot every 100 events. The store
   implements `saveSnapshot`/`loadSnapshot` (port contract tested) and `scripts/volume.ts` measures
   the effect (10,000-event stream: 68.8 ms full fold, 0.6 ms from a snapshot), but the handlers load
-  state from the write-side index and never read or write snapshots. Implement, or supersede
-  ADR-0005.
+  state from the write-side index and never read or write snapshots. ADR-0020 keeps them as a store
+  capability until the durable store uses them for boot.
 - **Boot replay above the ADR-0015 threshold at volume.** At 1,001,805 events the boot replay takes
-  10.3 s (threshold 5 s) and 2.26 GB of heap (`evidence/volume/volume.json`). ADR-0015 asks for a
-  revisit: persistent projections, or boot from snapshots and checkpoints.
+  10.3 s (old trigger 5 s) and 2.26 GB of heap (`evidence/volume/volume.json`). ADR-0020 moves the
+  5 s target to the durable store: boot from a persisted snapshot plus the tail (docker-phase D4).
 - **Runtime store is not durable.** The server opens PGlite in memory and creates a fresh vault key
   per process; a restart starts an empty log. Postgres 17 runtime is part of the Docker phase.

@@ -53,9 +53,9 @@ adapters/{rest,pg,crypto,webhook}   apps/server   apps/replay-viewer   cli/
 ## 6. Projections and reads
 - `jam_view`, `team_view`, `submission_list`, `leaderboard_live`, `leaderboard_final`, `audit_timeline`;
   one checkpoint each; held in process memory and rebuilt from zero at boot (ADR-0015, revisable).
-- Runner applies events in global order. In test mode and on `?minPosition=` the query waits (≤ 2 s) for
-  the checkpoint, so the black-box suite sees its own writes; headers `X-Consistency: eventual`,
-  `X-Projection-Position`.
+- Runner applies events in global order. Every GET query waits (≤ 2 s) for the store head at call time,
+  and `?minPosition=` for an explicit position, so a client sees its own writes within that bound
+  (ADR-0012, amended 2026-12-01); headers `X-Consistency: eventual`, `X-Projection-Position`.
 - `asOf`: bounded in-memory replay of the events recorded at or before the instant (ADR).
 - Integration events (AsyncAPI) are translated from store events; the internal model never leaks.
 
@@ -87,9 +87,10 @@ adapters/{rest,pg,crypto,webhook}   apps/server   apps/replay-viewer   cli/
   personal fields of other participants.
 
 ## 11. Targets (measured locally where possible; Postgres numbers in docker-phase)
-- Rebuild of all projections from the seed (≈ 6,500 events) < 5 s.
+- Rebuild of all projections from the seed (4,089 events, measured; first estimated at ≈ 6,500) < 5 s.
 - `leaderboard_live` lag p95 < 500 ms; command p95 < 100 ms (judging-rush: docker-phase).
-- Synthetic volume test: 1 M events, rebuild time and snapshot effect (memory/PGlite locally).
+- Synthetic volume test: 1 M events, rebuild time and snapshot effect (memory/PGlite locally); the 5 s
+  boot target applies to the durable store (ADR-0020, docker-phase D4).
 
 ## 12. Deliverables
 README (EN) + README.es.md with ports table, L13 comparison and "When NOT to use event sourcing";

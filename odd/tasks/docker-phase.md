@@ -15,5 +15,5 @@ Runner: `make docker-phase`
 | D1 | Event store and read models on PostgreSQL 17; acceptance suite against it; app role without UPDATE/DELETE on events | S1, S2 | user | needs-miguel (autorizar Docker; RAM estimada: 0.5 GB) | |
 | D2 | Compose stack server + postgres + mailpit + jaeger | S1, S2 | user | needs-miguel (autorizar Docker; RAM estimada: 0.65 GB) | |
 | D3 | judging-rush load: command p95 < 100 ms, leaderboard_live lag p95 < 500 ms | S1, S2 | user | needs-miguel (autorizar Docker y una máquina tranquila; RAM estimada: 1 GB) | |
-| D4 | 1 M-event volume run on PostgreSQL: rebuild time and snapshot effect | S1, S2 | user | needs-miguel (autorizar Docker; RAM estimada: 1 GB) | |
+| D4 | 1 M-event volume run on PostgreSQL: rebuild time, snapshot effect, and boot from a persisted snapshot plus the tail < 5 s (ADR-0020, debt from T14/T15) | S1, S2 | user | needs-miguel (autorizar Docker; RAM estimada: 1 GB) | |
 | D5 | Durable dispatcher cursor in the database (at-least-once across restarts, ADR-0012) | S1 | user | needs-miguel (autorizar Docker; RAM estimada: 0.5 GB) | |

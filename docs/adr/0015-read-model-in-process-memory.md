@@ -1,6 +1,6 @@
 # ADR-0015: Read model in process memory, rebuilt at boot (amends ADR-0004)
 
-- Status: accepted · revisable-por-miguel · confirmed (revisado por agente por delegación de Miguel 2026-12-01)
+- Status: accepted · revisable-por-miguel · confirmed (revisado por agente por delegación de Miguel 2026-12-01) · revisit trigger amended by ADR-0020
 - Date: 2026-12-01
 - Amends: ADR-0004 (storage bullet only); SPEC §6
 - Found by: retroactive E3 diff-reviewer (BLOCK, 2026-12-01)
