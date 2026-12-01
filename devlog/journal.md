@@ -111,3 +111,12 @@
   boot; a global boot snapshot needs a serialized write index and six projections (> 2 cycles).
   ADR-0020 moves the 5 s trigger to the durable store (debt in docker-phase D4) and narrows ADR-0005.
   Fresh diff-reviewer PASS, ADR-0020 confirm. Commit ad9d7d8.
+
+- T10 (reviews and release): architecture + spec and code reviews by fresh read-only subagents;
+  the security review was inline because the session reached its 12-subagent cap. C3 (rating
+  withdrawal looked up before authorizing) fixed test-first, RED 2c505e8 → GREEN 0ec98c6; the
+  KeyVault cleanup f91871e had no RED because behaviour is unchanged. The architecture reviewer
+  rewrote metrics/kata-metrics.json through a non-existent `--check` flag (E114); the regenerated
+  numbers were kept and cited. Docs fixed to the measured figures (05dd245); `make ci` OK, 332 tests.
+  The closing diff-review was inline too, so the gestor recorded it as debt, not PASS: merged
+  without the v1.0.0 tag, held until a fresh review of 16e476b..HEAD + SPEC (T18, needs-miguel).
