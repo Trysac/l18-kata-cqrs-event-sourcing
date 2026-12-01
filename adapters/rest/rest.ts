@@ -263,9 +263,24 @@ export function registerRest(c: Chassis<User>, uc: UseCases): void {
     },
   );
 
-  route("GET", "/api/v1/jams/:slug/leaderboard", {}, async (ctx) => ({
+  route("GET", "/api/v1/jams/:slug/leaderboard", {}, async (ctx) => {
+    const asOf = ctx.query.asOf;
+    return {
+      status: 200,
+      body:
+        asOf === undefined
+          ? await uc.leaderboard(unit(ctx), ctx.params.slug!)
+          : await uc.leaderboardAsOf(unit(ctx), ctx.params.slug!, asOf),
+    };
+  });
+  // kata extensions (contract/extensions/l18-extensions.openapi.yaml)
+  route("GET", "/api/v1/streams/:streamId", { auth: true }, async (ctx) => ({
     status: 200,
-    body: await uc.leaderboard(unit(ctx), ctx.params.slug!),
+    body: await uc.stream(me(ctx), ctx.params.streamId!),
+  }));
+  route("GET", "/api/v1/projections", {}, async () => ({
+    status: 200,
+    body: await uc.projections(),
   }));
   route("GET", "/api/v1/participants/:participantId", {}, async (ctx) => ({
     status: 200,

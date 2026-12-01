@@ -1,0 +1,142 @@
+openapi: 3.1.0
+info:
+  title: KataJam L18 extensions (CQRS + event sourcing)
+  version: 1.0.0
+  description: >
+    Operations L18 adds on top of the common contract (contract/katajam-spec/openapi). Every
+    operation is marked `x-kata-extension: true`. Errors are RFC 9457 problems from the common
+    catalog. Every response carries `X-Consistency: eventual` and `X-Projection-Position`.
+  license: { name: MIT, identifier: MIT }
+servers:
+  - url: http://127.0.0.1:21800
+paths:
+  /api/v1/jams/{slug}/leaderboard:
+    get:
+      operationId: getLeaderboardAsOf
+      x-kata-extension: true
+      summary: Leaderboard as it stood at an instant (bounded replay, ADR-0007)
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+        - name: asOf
+          in: query
+          required: false
+          description: ISO-8601 instant; events recorded at or before it are replayed.
+          schema: { type: string, format: date-time }
+      responses:
+        "200":
+          description: The leaderboard at `asOf` (without `asOf`, the common operation).
+          headers:
+            X-Consistency: { $ref: "#/components/headers/XConsistency" }
+            X-Projection-Position: { $ref: "#/components/headers/XProjectionPosition" }
+          content:
+            application/json: { schema: { $ref: "#/components/schemas/LeaderboardAsOf" } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /api/v1/streams/{streamId}:
+    get:
+      operationId: getStream
+      x-kata-extension: true
+      summary: Events of one stream, in version order (organizers only)
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: streamId, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: The stream.
+          headers:
+            X-Consistency: { $ref: "#/components/headers/XConsistency" }
+            X-Projection-Position: { $ref: "#/components/headers/XProjectionPosition" }
+          content:
+            application/json: { schema: { $ref: "#/components/schemas/Stream" } }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /api/v1/projections:
+    get:
+      operationId: listProjections
+      x-kata-extension: true
+      summary: Checkpoint and lag of every projection
+      responses:
+        "200":
+          description: Projection state.
+          headers:
+            X-Consistency: { $ref: "#/components/headers/XConsistency" }
+            X-Projection-Position: { $ref: "#/components/headers/XProjectionPosition" }
+          content:
+            application/json: { schema: { $ref: "#/components/schemas/Projections" } }
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: JWT }
+  headers:
+    XConsistency:
+      schema: { type: string, const: eventual }
+    XProjectionPosition:
+      schema: { type: string, pattern: "^[0-9]+$" }
+  responses:
+    Problem:
+      description: RFC 9457 problem (common catalog).
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            required: [type, title, status]
+            properties:
+              type: { type: string }
+              title: { type: string }
+              status: { type: integer }
+              detail: { type: string }
+  schemas:
+    LeaderboardAsOf:
+      type: object
+      required: [jamSlug, status, asOf, entries]
+      properties:
+        jamSlug: { type: string }
+        status: { enum: [provisional, final] }
+        asOf: { type: string, format: date-time }
+        publishedAt: { type: string, format: date-time }
+        entries:
+          type: array
+          items:
+            type: object
+            required: [submissionId]
+            properties:
+              submissionId: { type: string }
+              ratingsCount: { type: integer, minimum: 0 }
+    Stream:
+      type: object
+      additionalProperties: false
+      required: [streamId, version, events]
+      properties:
+        streamId: { type: string }
+        version: { type: integer, minimum: 1 }
+        events:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            additionalProperties: false
+            required: [version, position, type, schemaVersion, recordedAt, data]
+            properties:
+              version: { type: integer, minimum: 1 }
+              position: { type: integer, minimum: 1 }
+              type: { type: string }
+              schemaVersion: { type: integer, minimum: 1 }
+              recordedAt: { type: string, format: date-time }
+              data: { type: object }
+    Projections:
+      type: object
+      additionalProperties: false
+      required: [head, projections]
+      properties:
+        head: { type: integer, minimum: 0 }
+        projections:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, checkpoint, lag]
+            properties:
+              name:
+                enum: [jam_view, team_view, submission_list, leaderboard_live, leaderboard_final, audit_timeline]
+              checkpoint: { type: integer, minimum: 0 }
+              lag: { type: integer, minimum: 0 }

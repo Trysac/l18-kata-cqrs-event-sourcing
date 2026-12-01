@@ -16,7 +16,8 @@ module.exports = {
       comment: "Projections are pure folds over domain events; they also run in the browser.",
       severity: "error",
       from: { path: "^packages/projections/src/" },
-      to: { pathNot: "^packages/(projections|domain)/src/" },
+      // type-only imports of the event-store envelope are erased before they reach the browser
+      to: { pathNot: "^packages/(projections|domain)/src/", dependencyTypesNot: ["type-only"] },
     },
     {
       name: "eventstore-is-generic",
@@ -40,8 +41,10 @@ module.exports = {
     },
     {
       name: "core-does-not-know-the-apps",
+      comment:
+        "Contract tests of an adapter may boot the composition root; production code may not.",
       severity: "error",
-      from: { path: "^(packages|adapters)/" },
+      from: { path: "^(packages|adapters)/", pathNot: "/test/" },
       to: { path: "^(apps|cli)/" },
     },
     {

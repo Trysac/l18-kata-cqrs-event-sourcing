@@ -16,7 +16,8 @@ export type Action =
   | "rating.withdraw"
   | "conflict.declare"
   | "webhook.subscribe"
-  | "participant.delete";
+  | "participant.delete"
+  | "stream.read";
 
 export const PERMISSIONS: Readonly<Record<Action, readonly Role[]>> = {
   "jam.create": ["organizer"],
@@ -32,6 +33,7 @@ export const PERMISSIONS: Readonly<Record<Action, readonly Role[]>> = {
   "conflict.declare": ["participant", "judge"],
   "webhook.subscribe": ["organizer"],
   "participant.delete": ["participant", "judge"],
+  "stream.read": ["organizer"],
 };
 
 export function authorize(actor: Actor, action: Action): void {

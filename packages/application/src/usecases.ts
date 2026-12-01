@@ -26,10 +26,10 @@ import {
   removeMember,
   type Team,
 } from "#domain/team.ts";
-import { isoSecond } from "#domain/time.ts";
+import { instant, isoSecond } from "#domain/time.ts";
 import type { EventStore, NewEvent, StoredEvent } from "#eventstore/event-store.ts";
 import { Projector } from "#projections/projector.ts";
-import { createReadModel } from "#projections/read-model.ts";
+import { createReadModel, PROJECTIONS, type ReadModel } from "#projections/read-model.ts";
 import { authorize } from "./authorization.ts";
 import { toIntegration } from "./integration.ts";
 import type { Clock, Hasher, IdGenerator, Page, SecretGenerator, UnitContext } from "./ports.ts";
@@ -631,25 +631,88 @@ export function createUseCases(d: Dependencies) {
 
     // ---------------------------------------------------------------- results (I7, I8)
     async leaderboard(_ctx: UnitContext, slug: string) {
-      const rm = await query();
-      const jam = rm.jam(slug);
-      if (!jam) throw notFound("jam");
-      const sheet = rm.results(slug);
-      if (sheet) {
-        return {
-          jamSlug: jam.slug,
-          status: "final" as const,
-          publishedAt: isoSecond(sheet.publishedAt),
-          entries: sheet.entries,
-        };
+      return leaderboardOf(await query(), slug);
+    },
+
+    /**
+     * Extension (ADR-0007): the leaderboard as it stood at `asOf`, from a bounded in-memory replay of
+     * the events recorded at or before that instant. The live read model is never touched.
+     */
+    async leaderboardAsOf(_ctx: UnitContext, slug: string, asOf: string) {
+      let at: Temporal.Instant;
+      try {
+        at = instant(asOf);
+      } catch {
+        throw invalid("/asOf", "asOf must be an ISO-8601 instant, e.g. 2027-03-05T12:00:00Z");
       }
+      await query();
+      const rm = createReadModel();
+      const PAGE = 1000;
+      // the test clock may move backwards, so every page is filtered rather than cut at the first
+      // later event; positions keep the fold in log order
+      for (let cursor = 0; ;) {
+        const page = await store.readAll(cursor, PAGE);
+        rm.apply(page.filter((e) => Temporal.Instant.compare(instant(e.recordedAt), at) <= 0));
+        if (page.length < PAGE) break;
+        cursor = page[page.length - 1]!.globalPosition;
+      }
+      return { ...leaderboardOf(rm, slug), asOf: isoSecond(at) };
+    },
+
+    // ---------------------------------------------------------------- extensions (SPEC §2)
+    /** The events of one stream, in version order (organizers only). */
+    async stream(actor: User, streamId: string) {
+      authorize(actor, "stream.read");
+      await serial(sync);
+      const events = await store.readStream(streamId);
+      if (events.length === 0) throw notFound("stream");
       return {
-        jamSlug: jam.slug,
-        status: "provisional" as const,
-        entries: rm.leaderboardLive(slug),
+        streamId,
+        version: events[events.length - 1]!.streamVersion,
+        events: events.map((e) => ({
+          version: e.streamVersion,
+          position: e.globalPosition,
+          type: e.type,
+          schemaVersion: e.schemaVersion,
+          recordedAt: e.recordedAt,
+          data: e.data,
+        })),
+      };
+    },
+
+    /** Checkpoint of every projection and how far it trails the head of the log. */
+    async projections() {
+      const head = await store.headPosition();
+      const checkpoints = projector.readModel.checkpoints();
+      return {
+        head,
+        projections: PROJECTIONS.map((name) => ({
+          name,
+          checkpoint: checkpoints[name],
+          lag: Math.max(0, head - checkpoints[name]),
+        })),
       };
     },
   };
+
+  function leaderboardOf(rm: ReadModel, slug: string) {
+    const jam = rm.jam(slug);
+    if (!jam) throw notFound("jam");
+    const sheet = rm.results(slug);
+    if (sheet) {
+      return {
+        jamSlug: jam.slug,
+        status: "final" as const,
+        publishedAt: isoSecond(sheet.publishedAt),
+        entries: sheet.entries,
+      };
+    }
+    return {
+      jamSlug: jam.slug,
+      status: "provisional" as const,
+      entries: rm.leaderboardLive(slug),
+    };
+  }
 }
 
 export type UseCases = ReturnType<typeof createUseCases>;

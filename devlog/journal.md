@@ -13,3 +13,11 @@
 - T4 prep: Hurl is not installed and its download waits on Miguel (T13). `scripts/lib/hurl-lite.ts`
   runs the suite's Hurl subset in process; on the oracle it passes 59/59 plus prod-mode and fails
   for each of the 12 seeded faults (ADR-0011).
+- T5 closed: CLI over the event store port (ADR-0013); closing diff-reviewer PASS.
+- Review record (manager request): E1 event store had no recorded closing review; diff-reviewer run
+  retroactively on b2bf84a..73ae4dd → PASS. E2 deciders → PASS. E3 projections, run retroactively
+  on 228bffa..8b2f462 → BLOCK (HIGH: no `?minPosition=` wait; read model kept in memory instead of
+  `read` tables with `projection_checkpoints`). E3 ordering deviation logged as E105.
+- T6/F005: extensions asOf, `/streams/{id}`, `/projections` (ADR-0014), RED 25ffd40 → GREEN 656f4e8.
+  First full `make ci` failed at `deps` (E106), fixed in the rules; `make ci` OK, 185 tests,
+  lines 93.98 %. Closing diff-reviewer PASS.
