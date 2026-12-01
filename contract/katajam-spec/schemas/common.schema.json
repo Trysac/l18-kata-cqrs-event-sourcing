@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://katajam.example/schemas/common.schema.json",
+  "title": "Common definitions",
+  "$defs": {
+    "Id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+      "description": "Opaque identifier."
+    },
+    "Instant": {
+      "type": "string",
+      "format": "date-time",
+      "description": "RFC 3339 instant. Responses use UTC with the Z suffix and second precision."
+    },
+    "Slug": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{2,63}$" },
+    "Handle": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{2,31}$" },
+    "Role": { "type": "string", "enum": ["organizer", "participant", "judge"] },
+    "Phase": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "registration",
+        "running",
+        "submissions_closed",
+        "judging",
+        "results",
+        "archived"
+      ]
+    },
+    "AiPolicy": { "type": "string", "enum": ["allowed", "disclosed", "forbidden"] },
+    "CriterionKey": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,31}$" },
+    "Decimal4": {
+      "type": "number",
+      "description": "Rounded to 4 decimal places, half away from zero."
+    }
+  }
+}

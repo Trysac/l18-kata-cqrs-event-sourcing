@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "katajam-site",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["site/serve.ts"],
+      "port": 29210
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "name": "l18-kata-cqrs-event-sourcing",
+  "version": "0.1.0",
+  "private": true,
+  "description": "KataJam with an event-sourced write side and CQRS projections, measured against the L13 single model.",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@10.34.9+sha512.f49b5a8ea0fdedb44bb3c0c1d6575092a53c2950d95b7ad15df11f17974877a2de3a01c07e934e9b28ce716e51c09a94962c7306d09be2e1e4b18a8c8762fd32",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "kata": "node cli/kata.ts"
+  },
+  "imports": {
+    "#domain/*": "./packages/domain/src/*",
+    "#eventstore/*": "./packages/eventstore/src/*",
+    "#projections/*": "./packages/projections/src/*",
+    "#application/*": "./packages/application/src/*",
+    "#adapters/*": "./adapters/*",
+    "#shared/*": "./packages/shared/src/*"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "~0.5.17",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "fastify": "^5.12.8",
+    "kysely": "~0.29.9",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/vitest-runner": "10.1.1",
+    "@types/node": "^24.19.2",
+    "@vitest/coverage-v8": "^5.1.1",
+    "dependency-cruiser": "^18.8.0",
+    "eslint": "^10.15.0",
+    "fast-check": "^4.10.3",
+    "prettier": "^3.10.1",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.73.0",
+    "typescript7": "npm:typescript@7.0.2",
+    "vite": "8.3.8",
+    "vitest": "^5.1.1"
+  },
+  "pnpm": {
+    "overrides": {
+      "qs@<6.16.1": "6.16.1",
+      "@stryker-mutator/core>minimatch": "11.0.9"
+    }
+  }
+}

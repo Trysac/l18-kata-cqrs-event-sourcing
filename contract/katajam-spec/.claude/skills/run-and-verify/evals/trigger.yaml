@@ -1,0 +1,13 @@
+# Trigger scenarios (doc 00 §5.11): prompts that should load the skill and near misses that
+# should not. Run by evals/skills/run_trigger_evals.py (static checks always; --live measures).
+skill: run-and-verify
+should_trigger:
+  - Bring the whole stack up, run the demo and tell me if everything is healthy.
+  - I changed the ingestion adapter; start the project and confirm the traces show up in Tempo and the spend in the gateway.
+  - Smoke-test the project end to end before I record the walkthrough tomorrow.
+  - Run make up, seed and demo, then give me a PASS/FAIL report.
+should_not_trigger:
+  - Write a unit test for the price calculator in the domain layer.
+  - Run the eval suite and compare it against the baseline.
+  - Draft an ADR about switching the vector store to pgvector.
+  - Rename the variable `cnt` to `count` in utils.py.

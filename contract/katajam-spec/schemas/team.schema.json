@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://katajam.example/schemas/team.schema.json",
+  "title": "Team",
+  "type": "object",
+  "required": ["id", "jamSlug", "name", "captainId", "members", "createdAt"],
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/Id" },
+    "jamSlug": { "$ref": "common.schema.json#/$defs/Slug" },
+    "name": { "type": "string", "minLength": 2, "maxLength": 60 },
+    "captainId": { "oneOf": [{ "$ref": "common.schema.json#/$defs/Id" }, { "type": "null" }] },
+    "members": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["participantId", "handle", "joinedAt"],
+        "properties": {
+          "participantId": { "$ref": "common.schema.json#/$defs/Id" },
+          "handle": { "type": "string" },
+          "joinedAt": { "$ref": "common.schema.json#/$defs/Instant" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "createdAt": { "$ref": "common.schema.json#/$defs/Instant" }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "CreateTeam": {
+      "type": "object",
+      "required": ["name"],
+      "properties": { "name": { "type": "string", "minLength": 2, "maxLength": 60 } },
+      "additionalProperties": false
+    },
+    "AddMember": {
+      "type": "object",
+      "required": ["participantId"],
+      "properties": { "participantId": { "$ref": "common.schema.json#/$defs/Id" } },
+      "additionalProperties": false
+    }
+  }
+}

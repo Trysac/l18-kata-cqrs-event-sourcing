@@ -1,0 +1,27 @@
+# Implementation manifest (schema r2-impl.v1, contract/katajam-spec/impl/r2-impl.v1.schema.json).
+schema: r2-impl.v1
+id: l18-kata-cqrs-event-sourcing
+conformsTo: 1.x
+architecture: cqrs-event-sourcing
+consistency: eventual
+stack:
+  language: TypeScript (type-checked with TypeScript 7)
+  runtime: Node.js 24+ (native TypeScript)
+  packageManager: pnpm 10
+  http: Fastify 5
+  database: PGlite (PostgreSQL in WASM) through Kysely; PostgreSQL 17 in the Docker phase
+  eventStore: own (events table, optimistic concurrency, snapshots, subscription by position)
+  testing: Vitest, fast-check, StrykerJS, Hurl (vendored KataJam suite)
+# 8080 is the contract port of the conformance image (Docker phase). Locally the kata listens on
+# 127.0.0.1:21800 (protocol port block 21800-21899).
+port: 8080
+commands:
+  up: make server
+  seed: node contract/katajam-spec/seed/load-via-api.ts --target http://127.0.0.1:21800
+  test: make test
+  conformance: make conformance
+  bench: make docker-phase
+changeScenarios: {}
+notes: >-
+  Reads are eventual (X-Consistency: eventual, X-Projection-Position); ?minPosition= gives
+  read-your-writes. bench needs Docker (odd/tasks/docker-phase.md D3).

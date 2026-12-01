@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://katajam.example/schemas/r2-impl.v1.schema.json",
+  "title": "r2-impl.v1 — katajam.impl.yaml of every kata (sibling of r1-impl.v1)",
+  "type": "object",
+  "required": [
+    "schema",
+    "id",
+    "conformsTo",
+    "architecture",
+    "consistency",
+    "stack",
+    "port",
+    "commands",
+    "changeScenarios"
+  ],
+  "properties": {
+    "schema": { "const": "r2-impl.v1" },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$",
+      "description": "repository name, e.g. l13-kata-hexagonal-ddd"
+    },
+    "conformsTo": {
+      "type": "string",
+      "pattern": "^\\d+\\.(\\d+|x)(\\.(\\d+|x))?$",
+      "description": "spec version range, e.g. 1.x"
+    },
+    "architecture": {
+      "enum": [
+        "layered",
+        "hexagonal-ddd",
+        "cqrs-event-sourcing",
+        "event-driven-microservices",
+        "micro-frontends",
+        "rendering"
+      ]
+    },
+    "consistency": { "enum": ["strong", "eventual"] },
+    "stack": {
+      "type": "object",
+      "required": ["language", "runtime"],
+      "properties": {
+        "language": { "type": "string" },
+        "runtime": { "type": "string" },
+        "packageManager": { "type": "string" },
+        "http": { "type": "string" },
+        "database": { "type": "string" },
+        "messaging": { "type": "string" },
+        "ui": { "type": "string" },
+        "testing": { "type": "string" },
+        "observability": { "type": "string" }
+      },
+      "additionalProperties": { "type": "string" }
+    },
+    "port": {
+      "enum": [8080, 4173],
+      "description": "8080 for APIs, 4173 for web katas (same as R1)"
+    },
+    "commands": {
+      "type": "object",
+      "required": ["up", "seed", "test", "conformance", "bench"],
+      "properties": {
+        "up": { "type": "string" },
+        "seed": { "type": "string" },
+        "test": { "type": "string" },
+        "conformance": { "type": "string" },
+        "bench": { "type": "string" },
+        "down": { "type": "string" }
+      },
+      "additionalProperties": { "type": "string" }
+    },
+    "changeScenarios": {
+      "type": "object",
+      "propertyNames": { "enum": ["CS1", "CS2", "CS3", "CS4", "CS5"] },
+      "additionalProperties": {
+        "type": "object",
+        "required": ["status"],
+        "properties": {
+          "status": { "enum": ["pending", "in-progress", "done"] },
+          "branch": { "type": "string", "pattern": "^change/cs[1-5]$" },
+          "mergeCommit": { "type": "string", "pattern": "^[0-9a-f]{7,40}$" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "notes": { "type": "string" }
+  },
+  "additionalProperties": false
+}

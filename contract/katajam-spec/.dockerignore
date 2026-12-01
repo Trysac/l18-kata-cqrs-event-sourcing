@@ -1,0 +1,10 @@
+.git
+node_modules
+.tools
+.env
+.env.*
+coverage
+reports
+site/dist
+evidence
+devlog

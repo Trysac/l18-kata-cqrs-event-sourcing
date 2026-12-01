@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Trysac/r1-aforo-spec/blob/main/contract/schemas/factory-run.v1.json",
+  "title": "Cost to build one implementation (factory-run.v1)",
+  "description": "Aggregated from the implementation devlog (protocol section 4). Measured only; estimates are flagged.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "tokenSource"],
+  "properties": {
+    "schema": { "const": "factory-run.v1" },
+    "buildOrder": { "type": "integer", "minimum": 1, "description": "Position in the R1 build order (bias control, sheet section 12 risk b)." },
+    "promptVersion": { "type": "string" },
+    "model": { "type": "string" },
+    "tokenSource": { "enum": ["ccusage", "unavailable"] },
+    "tokensInput": { "type": ["integer", "null"], "minimum": 0 },
+    "tokensOutput": { "type": ["integer", "null"], "minimum": 0 },
+    "tokensCacheRead": { "type": ["integer", "null"], "minimum": 0 },
+    "tokensCacheCreation": { "type": ["integer", "null"], "minimum": 0 },
+    "costUsd": { "type": ["number", "null"], "minimum": 0 },
+    "costBasis": { "enum": ["api-equivalent", "billed"] },
+    "wallClockMinutes": { "type": "number", "minimum": 0 },
+    "sessions": { "type": "integer", "minimum": 0 },
+    "errors": { "type": "integer", "minimum": 0 },
+    "humanInterventions": { "type": "integer", "minimum": 0 },
+    "defectsAfterMerge": { "type": "integer", "minimum": 0 },
+    "toolCalls": { "type": ["integer", "null"], "minimum": 0 },
+    "estimated": { "type": "boolean" },
+    "estimationMethod": { "type": "string" }
+  }
+}

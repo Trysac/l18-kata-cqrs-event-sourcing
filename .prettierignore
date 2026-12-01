@@ -1,0 +1,15 @@
+node_modules/
+contract/
+coverage/
+reports/
+evidence/
+devlog/
+pnpm-lock.yaml
+*.md
+*.sql
+metrics/cs
+apps/replay-viewer/dist/
+.claude/
+docs/templates/
+feature_list.json
+openspec/

@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://katajam.example/schemas/seed-record.schema.json",
+  "title": "KataJam seed snapshot record (katajam-seed.v1, one JSON object per NDJSON line)",
+  "description": "Records are in chronological order; a loader sets the clock to `at` before applying a record. References (`ref`) are stable across katas; server ids are not.",
+  "type": "object",
+  "required": ["kind"],
+  "oneOf": [
+    {
+      "properties": {
+        "kind": { "const": "meta" },
+        "schema": { "const": "katajam-seed.v1" },
+        "seed": { "const": 2027 },
+        "generator": { "type": "string" },
+        "faker": { "type": "string" },
+        "finalClock": { "$ref": "common.schema.json#/$defs/Instant" },
+        "records": { "type": "integer", "minimum": 1 },
+        "volumes": { "type": "object", "additionalProperties": { "type": "integer" } },
+        "expectedFingerprint": { "$ref": "#/$defs/Fingerprint" }
+      },
+      "required": ["schema", "seed", "finalClock", "records", "volumes", "expectedFingerprint"],
+      "additionalProperties": false
+    },
+    {
+      "properties": {
+        "kind": { "const": "user" },
+        "ref": { "type": "string" },
+        "role": { "$ref": "common.schema.json#/$defs/Role" },
+        "handle": { "$ref": "common.schema.json#/$defs/Handle" },
+        "judgeType": { "enum": ["staff", "guest"] },
+        "email": { "type": "string", "pattern": "^[a-z0-9-]+@example\\.test$" }
+      },
+      "required": ["ref", "role", "handle", "email"],
+      "additionalProperties": false
+    },
+    {
+      "properties": {
+        "kind": { "const": "jam" },
+        "ref": { "type": "string" },
+        "organizer": { "type": "string" },
+        "at": { "$ref": "common.schema.json#/$defs/Instant" },
+        "body": { "$ref": "jam-requests.schema.json#/$defs/CreateJam" }
+      },
+      "required": ["ref", "organizer", "at", "body"],
+      "additionalProperties": false
+    },
+    {
+      "properties": {
+        "kind": { "const": "transition" },
+        "jam": { "type": "string" },
+        "to": { "$ref": "common.schema.json#/$defs/Phase" },
+        "at": { "$ref": "common.schema.json#/$defs/Instant" }
+      },
+      "required": ["jam", "to", "at"],
+      "additionalProperties": false
+    },
+    {
+      "properties": {
+        "kind": { "const": "team" },
+        "ref": { "type": "string" },
+        "jam": { "type": "string" },
+        "name": { "type": "string" },
+        "captain": { "type": "string" },
+        "members": { "type": "array", "items": { "type": "string" } },
+        "at": { "$ref": "common.schema.json#/$defs/Instant" }
+      },
+      "required": ["ref", "jam", "name", "captain", "members", "at"],
+      "additionalProperties": false
+    },
+    {
+      "properties": {
+        "kind": { "const": "submission" },
+        "ref": { "type": "string" },
+        "jam": { "type": "string" },
+        "team": { "type": "string" },
+        "by": { "type": "string" },
+        "body": { "$ref": "submission.schema.json#/$defs/PutSubmission" },
+        "expect": { "enum": ["accepted", "rejected"] },
+        "expectStatus": { "type": "integer" },
+        "expectCode": { "type": "string" },
+        "late": { "type": "boolean" },
+        "at": { "$ref": "common.schema.json#/$defs/Instant" }
+      },
+      "required": ["ref", "jam", "team", "by", "body", "expect", "late", "at"],
+      "additionalProperties": false
+    },
+    {
+      "properties": {
+        "kind": { "const": "rating" },
+        "ref": { "type": "string" },
+        "submission": { "type": "string" },
+        "rater": { "type": "string" },
+        "scores": { "$ref": "rating.schema.json#/$defs/Scores" },
+        "expect": { "enum": ["accepted", "rejected"] },
+        "expectStatus": { "type": "integer" },
+        "expectCode": { "type": "string" },
+        "at": { "$ref": "common.schema.json#/$defs/Instant" }
+      },
+      "required": ["ref", "submission", "rater", "scores", "expect", "at"],
+      "additionalProperties": false
+    },
+    {
+      "properties": {
+        "kind": { "const": "clock" },
+        "at": { "$ref": "common.schema.json#/$defs/Instant" }
+      },
+      "required": ["at"],
+      "additionalProperties": false
+    }
+  ],
+  "$defs": {
+    "Fingerprint": {
+      "type": "object",
+      "required": ["counts", "checksums"],
+      "properties": {
+        "counts": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } },
+        "checksums": { "type": "object", "additionalProperties": { "type": "string" } }
+      },
+      "additionalProperties": false
+    }
+  }
+}

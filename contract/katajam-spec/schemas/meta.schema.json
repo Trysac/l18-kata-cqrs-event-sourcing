@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://katajam.example/schemas/meta.schema.json",
+  "title": "Kata metadata",
+  "type": "object",
+  "required": ["kata", "architecture", "specVersion", "changeScenarios", "consistency"],
+  "properties": {
+    "kata": { "type": "string", "description": "Kata id, e.g. l13-kata-hexagonal-ddd." },
+    "architecture": {
+      "type": "string",
+      "enum": [
+        "reference",
+        "layered",
+        "hexagonal-ddd",
+        "cqrs-event-sourcing",
+        "event-driven-microservices",
+        "micro-frontends",
+        "rendering"
+      ]
+    },
+    "specVersion": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "changeScenarios": {
+      "type": "array",
+      "items": { "enum": ["CS1", "CS2", "CS3", "CS4", "CS5"] },
+      "uniqueItems": true
+    },
+    "consistency": { "enum": ["strong", "eventual"] }
+  },
+  "additionalProperties": true
+}

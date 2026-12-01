@@ -1,0 +1,12 @@
+# Trigger scenarios (doc 00 §5.11). See evals/skills/run_trigger_evals.py.
+skill: release-and-evidence
+should_trigger:
+  - Cut release 1.0.0 with the CHANGELOG and the evidence attached.
+  - The eval workflow finished on main; pull its evidence and refresh the README metrics and portfolio.yaml.
+  - Prepare the next version tag from the Conventional Commits since v0.3.0.
+  - Update the proofs in portfolio.yaml from the latest dated evidence, not by hand.
+should_not_trigger:
+  - Write a commit message for this diff.
+  - Explain the difference between a minor and a patch version in general.
+  - Add a glossary entry for "triage" to the user guide.
+  - Scan this repository for leaked API keys before I make it public.

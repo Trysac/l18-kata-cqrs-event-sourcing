@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://katajam.example/schemas/webhook.schema.json",
+  "title": "Webhook subscription (CS3)",
+  "type": "object",
+  "required": ["id", "jamSlug", "url", "eventTypes", "createdAt"],
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/Id" },
+    "jamSlug": { "$ref": "common.schema.json#/$defs/Slug" },
+    "url": { "type": "string", "format": "uri", "pattern": "^https://" },
+    "eventTypes": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/EventType" }
+    },
+    "secret": {
+      "type": "string",
+      "minLength": 32,
+      "description": "Returned only in the creation response."
+    },
+    "createdAt": { "$ref": "common.schema.json#/$defs/Instant" }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "EventType": { "type": "string", "pattern": "^dev\\.katajam\\.[a-z]+\\.[A-Za-z]+\\.v1$" },
+    "CreateWebhook": {
+      "type": "object",
+      "required": ["url", "eventTypes"],
+      "properties": {
+        "url": { "type": "string", "format": "uri", "pattern": "^https://" },
+        "eventTypes": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/EventType" } },
+        "secret": {
+          "type": "string",
+          "minLength": 32,
+          "maxLength": 128,
+          "description": "Optional; generated when absent."
+        }
+      },
+      "additionalProperties": false
+    },
+    "Delivery": {
+      "type": "object",
+      "required": ["id", "webhookId", "url", "headers", "body", "at"],
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/Id" },
+        "webhookId": { "$ref": "common.schema.json#/$defs/Id" },
+        "url": { "type": "string" },
+        "headers": {
+          "type": "object",
+          "required": ["content-type", "katajam-signature", "katajam-event-id"],
+          "properties": {
+            "content-type": { "const": "application/cloudevents+json" },
+            "katajam-signature": { "type": "string", "pattern": "^t=\\d+,v1=[0-9a-f]{64}$" },
+            "katajam-event-id": { "type": "string" }
+          }
+        },
+        "body": {
+          "type": "string",
+          "description": "Exact bytes that were signed: one CloudEvent in structured mode."
+        },
+        "at": { "$ref": "common.schema.json#/$defs/Instant" }
+      },
+      "additionalProperties": false
+    },
+    "DeliveryPage": {
+      "type": "object",
+      "required": ["data"],
+      "properties": { "data": { "type": "array", "items": { "$ref": "#/$defs/Delivery" } } },
+      "additionalProperties": false
+    }
+  }
+}

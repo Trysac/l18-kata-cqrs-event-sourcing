@@ -1,0 +1,5 @@
+schema: mirador.v1
+code: "L18"
+name: Kata CQRS + event sourcing
+phase: F1
+phase_goal: "Event store, deciders and projections green on the KataJam suite"

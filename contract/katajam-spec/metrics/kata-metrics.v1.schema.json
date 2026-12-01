@@ -1,0 +1,216 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://katajam.example/schemas/kata-metrics.v1.schema.json",
+  "title": "kata-metrics.v1 — what one architecture cost in the KataJam domain",
+  "description": "Published by every kata in its release (kata-metrics.json). The groups conformance, runtime, artifact, code, web and factory are the r1-bench.v1 / factory-run.v1 groups UNCHANGED (vendored copies in this folder, from Trysac/r1-aforo-spec 2b7c949), so the Hub joins both scoreboards field by field. R2-specific measurements live in `r2`. Unmeasured values are omitted (or null where the R1 schema allows it) and listed in `pending`. See docs/spec/metrics.md and ADR-0010.",
+  "type": "object",
+  "required": ["schema", "kata", "conformance", "r2", "pending"],
+  "properties": {
+    "schema": { "const": "kata-metrics.v1" },
+    "kata": {
+      "type": "object",
+      "required": ["id", "architecture", "specVersion", "commit", "measuredAt", "runner"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "architecture": {
+          "enum": [
+            "reference",
+            "layered",
+            "hexagonal-ddd",
+            "cqrs-event-sourcing",
+            "event-driven-microservices",
+            "micro-frontends",
+            "rendering"
+          ]
+        },
+        "specVersion": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+        "commit": { "type": "string", "pattern": "^[0-9a-f]{7,40}$" },
+        "measuredAt": { "$ref": "common.schema.json#/$defs/Instant" },
+        "runner": {
+          "type": "object",
+          "required": ["os", "vcpu", "memoryGb", "shared"],
+          "properties": {
+            "os": { "type": "string" },
+            "cpu": { "type": "string" },
+            "vcpu": { "type": "integer", "minimum": 1 },
+            "memoryGb": { "type": "number", "minimum": 0 },
+            "shared": {
+              "type": "boolean",
+              "description": "true for shared runners: the figures are indicative"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "conformance": {
+      "description": "r1-bench.v1 conformance, unchanged. In R2, raceInvariantsExact means: after judging-rush, the fingerprint holds exactly one rating per (rater, submission) pair.",
+      "$ref": "https://github.com/Trysac/r1-aforo-spec/blob/main/contract/schemas/r1-bench.v1.json#/properties/conformance"
+    },
+    "runtime": {
+      "$ref": "https://github.com/Trysac/r1-aforo-spec/blob/main/contract/schemas/r1-bench.v1.json#/properties/runtime"
+    },
+    "artifact": {
+      "$ref": "https://github.com/Trysac/r1-aforo-spec/blob/main/contract/schemas/r1-bench.v1.json#/properties/artifact"
+    },
+    "code": {
+      "$ref": "https://github.com/Trysac/r1-aforo-spec/blob/main/contract/schemas/r1-bench.v1.json#/properties/code"
+    },
+    "web": {
+      "description": "Only for L21 and L22.",
+      "$ref": "https://github.com/Trysac/r1-aforo-spec/blob/main/contract/schemas/r1-bench.v1.json#/properties/web"
+    },
+    "factory": {
+      "$ref": "https://github.com/Trysac/r1-aforo-spec/blob/main/contract/schemas/factory-run.v1.json"
+    },
+    "r2": {
+      "type": "object",
+      "required": ["conformance", "load", "change"],
+      "properties": {
+        "conformance": {
+          "type": "object",
+          "required": [
+            "hurlPassed",
+            "hurlTotal",
+            "changeScenariosPassed",
+            "eventsChecked",
+            "eventsInvalid",
+            "prodModeChecked"
+          ],
+          "properties": {
+            "hurlPassed": { "type": "integer", "minimum": 0 },
+            "hurlTotal": { "type": "integer", "minimum": 0 },
+            "changeScenariosPassed": {
+              "type": "array",
+              "items": { "enum": ["CS1", "CS2", "CS3", "CS4", "CS5"] },
+              "uniqueItems": true
+            },
+            "eventsChecked": { "type": "integer", "minimum": 0 },
+            "eventsInvalid": { "type": "integer", "minimum": 0 },
+            "eventTypesObserved": { "type": "integer", "minimum": 0 },
+            "webhookSignaturesVerified": { "type": "integer", "minimum": 0 },
+            "prodModeChecked": { "type": "boolean" },
+            "schemathesisCases": { "type": "integer", "minimum": 0 }
+          },
+          "additionalProperties": false
+        },
+        "load": {
+          "type": "object",
+          "required": ["profile", "runs", "vus", "duration"],
+          "properties": {
+            "profile": { "const": "judging-rush" },
+            "runs": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "5 for comparison runs; the median is reported"
+            },
+            "vus": { "type": "integer", "minimum": 1 },
+            "duration": { "type": "string" },
+            "rps": { "type": "number", "minimum": 0 },
+            "p95StdevMs": { "type": "number", "minimum": 0 },
+            "containers": { "type": "integer", "minimum": 0 }
+          },
+          "additionalProperties": false
+        },
+        "size": {
+          "type": "object",
+          "properties": {
+            "locByUnit": {
+              "type": "object",
+              "description": "LOC per layer or service (scc)",
+              "additionalProperties": { "type": "integer", "minimum": 0 }
+            },
+            "files": { "type": "integer", "minimum": 0 }
+          },
+          "additionalProperties": false
+        },
+        "structure": {
+          "type": "object",
+          "properties": {
+            "dependencyRuleViolations": { "type": "integer", "minimum": 0 },
+            "cycles": { "type": "integer", "minimum": 0 },
+            "hotspots": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["file", "score"],
+                "properties": { "file": { "type": "string" }, "score": { "type": "number" } },
+                "additionalProperties": false
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "quality": {
+          "type": "object",
+          "properties": {
+            "mutationScoreCorePct": { "type": "number", "minimum": 0, "maximum": 100 },
+            "docsScore": { "type": "number", "minimum": 0, "maximum": 100 },
+            "readmeScore": { "type": "number", "minimum": 0, "maximum": 100 }
+          },
+          "additionalProperties": false
+        },
+        "change": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "scenario",
+              "filesTouched",
+              "linesAdded",
+              "linesDeleted",
+              "testsBroken",
+              "contextsTouched"
+            ],
+            "properties": {
+              "scenario": { "enum": ["CS1", "CS2", "CS3", "CS4", "CS5"] },
+              "filesTouched": { "type": "integer", "minimum": 0 },
+              "linesAdded": { "type": "integer", "minimum": 0 },
+              "linesDeleted": { "type": "integer", "minimum": 0 },
+              "testsBroken": { "type": "integer", "minimum": 0 },
+              "contextsTouched": {
+                "type": "array",
+                "items": {
+                  "enum": ["jams", "teams", "submissions", "evaluation", "results", "notifications"]
+                },
+                "uniqueItems": true
+              },
+              "ciMinutes": { "type": "number", "minimum": 0 },
+              "factory": {
+                "$ref": "https://github.com/Trysac/r1-aforo-spec/blob/main/contract/schemas/factory-run.v1.json"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "cost": {
+          "type": "object",
+          "description": "Estimated capacity for 50 rps sustained with a fixed public tariff (docs/spec/metrics.md). Nothing paid is deployed.",
+          "properties": {
+            "vcpuHoursPerMonth": { "type": "number", "minimum": 0 },
+            "gbHoursPerMonth": { "type": "number", "minimum": 0 },
+            "usdPerMonthAt50Rps": { "type": "number", "minimum": 0 },
+            "tariff": { "type": "string" }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "pending": {
+      "type": "array",
+      "description": "JSON pointers of metrics that could not be measured yet, with the reason.",
+      "items": {
+        "type": "object",
+        "required": ["metric", "reason"],
+        "properties": {
+          "metric": { "type": "string", "pattern": "^/" },
+          "reason": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

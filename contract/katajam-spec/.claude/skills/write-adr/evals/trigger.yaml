@@ -1,0 +1,12 @@
+# Trigger scenarios (doc 00 §5.11). See evals/skills/run_trigger_evals.py.
+skill: write-adr
+should_trigger:
+  - We decided to use Redis streams instead of Kafka for the event bus; record that decision.
+  - Write an ADR comparing pgvector and Qdrant for retrieval, I lean towards pgvector.
+  - ADR-0004 is no longer valid because we moved to LangGraph; supersede it.
+  - Document why we chose hexagonal architecture over a layered monolith.
+should_not_trigger:
+  - Update the CHANGELOG for version 1.2.0.
+  - Fix the failing test in test_router.py.
+  - Explain what the retry decorator in adapters/http.py does.
+  - Add a troubleshooting entry to the runbook for HTTP 401 from the gateway.

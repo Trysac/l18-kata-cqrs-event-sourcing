@@ -1,0 +1,9 @@
+# OpenAPI style gate (stands in for u149-openapi-style-lint, see ADR-0003).
+extends:
+  - recommended-strict
+rules:
+  # Operational endpoints (healthz, readyz, metrics, jwks, meta) have no client error by design.
+  operation-4xx-response: off
+  operation-operationId-url-safe: error
+  tag-description: error
+  info-license-strict: error

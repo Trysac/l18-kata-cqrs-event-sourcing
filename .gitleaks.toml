@@ -1,0 +1,24 @@
+# gitleaks configuration for l18-kata-cqrs-event-sourcing.
+# Extends the default ruleset; only example files and documented placeholders are allow-listed,
+# never live values. A finding blocks `make ci` (scripts/ci.sh), which the pre-push hook runs.
+title = "l18-kata-cqrs-event-sourcing"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Example environment files carry placeholders only"
+paths = ['''(^|/)\.env\.example$''']
+
+[[allowlists]]
+description = "Documented placeholder values used in docs and examples"
+regexes = ['''(?i)(change-me|replace-me|your-[a-z-]+-here|sk-example|example-key)''']
+
+[[allowlists]]
+description = "KJ-07 sends a deliberately forged HS256 token whose signature is the literal word 'signature'"
+regexes = ['''eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9\.eyJpc3MiOiJrYXRhamFtIiwic3ViIjoieCIsInJvbGUiOiJvcmdhbml6ZXIifQ\.c2lnbmF0dXJl''']
+
+[[allowlists]]
+description = "Idempotency keys of the acceptance suite are synthetic scenario labels (kjNN-...)"
+regexTarget = "line"
+regexes = ['''Idempotency-Key: kj\d{2}-[a-z]+-\d{4}''']

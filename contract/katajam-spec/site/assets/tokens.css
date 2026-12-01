@@ -1,0 +1,128 @@
+/* Vendored from Trysac/portfolio-hub design/tokens.css (H2, 2026-11-20): colours, type and space only. Fonts fall back to system stacks; no web fonts are loaded. */
+
+:root {
+  /* Type */
+  --font-display: "Bricolage Grotesque", "Inter", system-ui, sans-serif;
+  --font-logline: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --font-body: "Inter", system-ui, -apple-system, sans-serif;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.5625rem;
+  --text-2xl: 1.953rem;
+  --text-3xl: 2.441rem;
+  --text-4xl: 3.052rem;
+  --text-hero: clamp(2.6rem, 7.5vw, 6.2rem);
+  --leading-tight: 1.02;
+  --leading-snug: 1.2;
+  --leading-body: 1.55;
+  --measure: 66ch;
+
+  /* Space, 4px base */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+  --space-10: 6rem;
+  --space-12: 8rem;
+  --gutter: clamp(1rem, 4vw, 3rem);
+  --content-max: 76rem;
+
+  /* Shape */
+  --radius-sm: 3px;
+  --radius-md: 6px;
+  --radius-poster: 5px;
+  --radius-pill: 999px;
+  --poster-ratio: 2 / 3;
+  --letterbox: 11vh;
+
+  /* Motion budget */
+  --motion-open: 1100ms;
+  --motion-ui: 160ms;
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-reveal: cubic-bezier(0.65, 0, 0.35, 1);
+
+  /* Layers */
+  --z-grain: 1;
+  --z-content: 2;
+  --z-bands: 3;
+  --z-top: 10;
+}
+
+/* Dark room (default) */
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b0a0a;
+  --bg-elev: #151313;
+  --bg-sunken: #060505;
+  --fg: #f2eee8;
+  --fg-muted: #b5afa6;
+  --fg-faint: #8d877e;
+  --line: #2a2626;
+  --line-strong: #3b3636;
+  --marquee: #f2b134;
+  --marquee-ink: #1a1200;
+  --marquee-glow: rgba(242, 177, 52, 0.35);
+  --accent-text: #f2b134;
+  --verified: #39c6b0;
+  --verified-ink: #032a24;
+  --grain-opacity: 0.07;
+  --shadow-poster: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 24px 40px -28px rgba(0, 0, 0, 0.95);
+  --shadow-poster-hover:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 30px 48px -26px rgba(0, 0, 0, 0.95),
+    0 0 0 1px var(--marquee-glow), 0 0 28px -6px var(--marquee-glow);
+}
+
+/* Set light */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --bg: #f8f4ec;
+    --bg-elev: #ffffff;
+    --bg-sunken: #efe9de;
+    --fg: #16130f;
+    --fg-muted: #5c554c;
+    --fg-faint: #6f6860;
+    --line: #ddd5c8;
+    --line-strong: #c7beae;
+    --marquee: #f2b134;
+    --marquee-ink: #1a1200;
+    --marquee-glow: rgba(242, 177, 52, 0.45);
+    --accent-text: #7a4f00;
+    --verified: #0f7d6e;
+    --verified-ink: #e6f7f3;
+    --grain-opacity: 0.045;
+    --shadow-poster: 0 18px 32px -24px rgba(22, 19, 15, 0.55);
+    --shadow-poster-hover:
+      0 26px 40px -24px rgba(22, 19, 15, 0.6), 0 0 0 1px var(--marquee-glow),
+      0 0 24px -6px var(--marquee-glow);
+  }
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f8f4ec;
+  --bg-elev: #ffffff;
+  --bg-sunken: #efe9de;
+  --fg: #16130f;
+  --fg-muted: #5c554c;
+  --fg-faint: #6f6860;
+  --line: #ddd5c8;
+  --line-strong: #c7beae;
+  --marquee: #f2b134;
+  --marquee-ink: #1a1200;
+  --marquee-glow: rgba(242, 177, 52, 0.45);
+  --accent-text: #7a4f00;
+  --verified: #0f7d6e;
+  --verified-ink: #e6f7f3;
+  --grain-opacity: 0.045;
+  --shadow-poster: 0 18px 32px -24px rgba(22, 19, 15, 0.55);
+  --shadow-poster-hover:
+    0 26px 40px -24px rgba(22, 19, 15, 0.6), 0 0 0 1px var(--marquee-glow),
+    0 0 24px -6px var(--marquee-glow);
+}

@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://katajam.example/schemas/jam-requests.schema.json",
+  "title": "Jam requests",
+  "$defs": {
+    "CreateJam": {
+      "type": "object",
+      "required": ["slug", "title", "theme", "timeZone", "criteria", "schedule"],
+      "properties": {
+        "slug": { "$ref": "common.schema.json#/$defs/Slug" },
+        "title": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "theme": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "timeZone": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "maxTeamSize": { "type": "integer", "minimum": 1, "maximum": 10, "default": 4 },
+        "aiPolicy": { "$ref": "common.schema.json#/$defs/AiPolicy", "default": "disclosed" },
+        "graceMinutes": { "type": "integer", "minimum": 0, "maximum": 120, "default": 30 },
+        "minRatings": { "type": "integer", "minimum": 1, "maximum": 50, "default": 3 },
+        "judgeWeight": { "type": "integer", "minimum": 1, "maximum": 10, "default": 2 },
+        "judgeWeights": { "$ref": "jam.schema.json#/$defs/JudgeWeights" },
+        "aiUsageCriterion": { "$ref": "jam.schema.json#/$defs/AiUsageCriterion" },
+        "criteria": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": { "$ref": "jam.schema.json#/$defs/Criterion" }
+        },
+        "schedule": { "$ref": "jam.schema.json#/$defs/Schedule" }
+      },
+      "additionalProperties": false
+    },
+    "PhaseTransition": {
+      "type": "object",
+      "required": ["to"],
+      "properties": { "to": { "$ref": "common.schema.json#/$defs/Phase" } },
+      "additionalProperties": false
+    },
+    "DeadlineExtension": {
+      "description": "CS4",
+      "type": "object",
+      "required": ["extendBy", "reason"],
+      "properties": {
+        "extendBy": { "$ref": "jam.schema.json#/$defs/ExtendBy" },
+        "reason": { "type": "string", "minLength": 3, "maxLength": 200 }
+      },
+      "additionalProperties": false
+    },
+    "JamPage": {
+      "type": "object",
+      "required": ["data", "nextCursor"],
+      "properties": {
+        "data": { "type": "array", "items": { "$ref": "jam.schema.json" } },
+        "nextCursor": { "type": ["string", "null"] }
+      },
+      "additionalProperties": false
+    }
+  }
+}
