@@ -1,6 +1,6 @@
 # Kata CQRS + event sourcing — state
 
-Last update: 2026-12-01 (E3 read side green: 163 tests, lines 92.9 %, hurl-lite base 46/46 + CS 13/13 + prod-mode, ADR-0012)
+Last update: 2026-12-01 (T5 CLI green: 176 tests, lines 93.9 %, seed golden rebuild equals incremental, ADR-0013)
 Phase: F1 — Event store, deciders and projections green on the KataJam suite
 
 ## Waiting on Miguel
@@ -13,7 +13,7 @@ Phase: F1 — Event store, deciders and projections green on the KataJam suite
 - none
 
 ## Next step
-- T5: CLI es:rebuild, es:replay, es:inspect.
+- T6: crypto-shredding, upcasting corpus, asOf (F005, F007, F008).
 
 ## Blocks
 | Block | Content | Status | Verify |
