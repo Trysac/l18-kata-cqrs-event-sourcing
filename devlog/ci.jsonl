@@ -8,3 +8,4 @@
 {"schema":"devlog.v1","type":"ci","at":"2026-12-01T13:34:28-05:00","branch":"fix/stream-envelopes","sha":"2283267","target":"ci","conclusion":"success","minutes":1.24,"failed_step":null,"tests_total":261,"tests_failed":0}
 {"schema":"devlog.v1","type":"ci","at":"2026-12-01T13:44:06-05:00","branch":"feat/replay-viewer","sha":"127d4a3","target":"ci","conclusion":"success","minutes":1.73,"failed_step":null,"tests_total":268,"tests_failed":0}
 {"schema":"devlog.v1","type":"ci","at":"2026-12-01T13:51:09-05:00","branch":"change/cs1","sha":"f41d410","target":"ci","conclusion":"success","minutes":1.67,"failed_step":null,"tests_total":275,"tests_failed":0}
+{"schema":"devlog.v1","type":"ci","at":"2026-12-01T13:55:55-05:00","branch":"change/cs2","sha":"577b69c","target":"ci","conclusion":"success","minutes":1.87,"failed_step":null,"tests_total":281,"tests_failed":0}

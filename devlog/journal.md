@@ -53,3 +53,7 @@
   CS1: 4 files, +103/−1 on the branch; pre-landed estimate 3 files / 7 lines; 0 tests broken.
   RED e9a581b → GREEN f41d410. `make ci` OK, 275 tests, CS1 Hurl files green on hurl 8.1.0.
   Closing diff-reviewer PASS (Low: NaN on binary numstat rows, fixed).
+- T8/CS2: judge weight by judge type turned on (ADR-0019). Branch 2 files, +5/−1; pre-landed
+  estimate 8 files / 30 lines; 0 tests broken. RED cffdf9f → GREEN 577b69c. `make ci` OK, 281
+  tests, 1.87 min, CS2 Hurl files green on hurl 8.1.0. Closing review PASS, done inline: the
+  session's subagent budget (12) was reached, so diff-reviewer could not be spawned.
