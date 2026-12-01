@@ -57,3 +57,7 @@
   estimate 8 files / 30 lines; 0 tests broken. RED cffdf9f → GREEN 577b69c. `make ci` OK, 281
   tests, 1.87 min, CS2 Hurl files green on hurl 8.1.0. Closing review PASS, done inline: the
   session's subagent budget (12) was reached, so diff-reviewer could not be spawned.
+- T8/CS3: HMAC-signed webhook channel turned on (ADR-0019). Branch 2 files, +5/−1; pre-landed
+  estimate 11 files / 87 lines; 0 tests broken. RED e2a4ee8 → GREEN 3b70d98. `make ci` OK, 287
+  tests, 1.84 min, both CS3 Hurl files green on hurl 8.1.0. Closing review PASS, inline
+  (subagent budget reached).

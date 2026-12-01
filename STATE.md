@@ -1,6 +1,6 @@
 # Kata CQRS + event sourcing — state
 
-Last update: 2026-12-01 (T8/CS2 applied and measured: make ci OK, 281 tests; closing review PASS, inline)
+Last update: 2026-12-01 (T8/CS3 applied and measured: make ci OK, 287 tests; closing review PASS, inline)
 Phase: F1 — Event store, deciders and projections green on the KataJam suite
 
 ## Waiting on Miguel
@@ -13,7 +13,7 @@ Phase: F1 — Event store, deciders and projections green on the KataJam suite
 - none
 
 ## Next step
-- T8: CS3-CS5 on change/csN, measured (SPEC S8); CS1-CS2 done.
+- T8: CS4-CS5 on change/csN, measured (SPEC S8); CS1-CS3 done.
 
 ## Blocks
 | Block | Content | Status | Verify |

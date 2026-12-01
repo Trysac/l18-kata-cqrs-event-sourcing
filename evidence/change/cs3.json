@@ -1,0 +1,36 @@
+{
+  "scenario": "CS3",
+  "filesTouched": 2,
+  "linesAdded": 5,
+  "linesDeleted": 1,
+  "testsBroken": 0,
+  "contextsTouched": [
+    "notifications"
+  ],
+  "ciMinutes": 1.84,
+  "branchFiles": [
+    "kata.config.json",
+    "test/change-scenarios/cs3.test.ts"
+  ],
+  "preLanded": {
+    "note": "estimate (ADR-0019): source files and lines naming the scenario's contract terms",
+    "names": [
+      "webhook",
+      "Webhook"
+    ],
+    "files": [
+      "adapters/notifications/webhook.ts",
+      "adapters/rest/rest.ts",
+      "apps/server/main.ts",
+      "packages/application/src/authorization.ts",
+      "packages/application/src/integration.ts",
+      "packages/application/src/ports.ts",
+      "packages/application/src/usecases.ts",
+      "packages/application/src/write-index.ts",
+      "packages/domain/src/events.ts",
+      "packages/domain/src/jam.ts",
+      "packages/shared/src/webhook-signature.ts"
+    ],
+    "matchingLines": 87
+  }
+}
