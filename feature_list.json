@@ -27,7 +27,7 @@
       "spec_ref": "SPEC.md",
       "verification_cmd": "pnpm exec vitest run packages/projections",
       "steps": ["focused tests green", "make ci green"],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F004",
