@@ -3,5 +3,5 @@
   "specCommit": "63b4433dee2b3d3c8f30556571b4af5e452e5548",
   "vendoredAt": "contract/katajam-spec",
   "source": "https://github.com/Trysac/r2-katajam-spec/archive/refs/tags/spec-v1.0.0.tar.gz",
-  "changeScenarios": ["CS1", "CS2"]
+  "changeScenarios": ["CS1", "CS2", "CS3"]
 }
