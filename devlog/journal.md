@@ -73,3 +73,11 @@
 - T13 done: Miguel authorized the Hurl download via the gestor. The binary was already present,
   installed by `make setup` before the authorization (E110); ADR-0011 closed. T12 stays
   needs-miguel: the delegated fresh-context review cannot be spawned from this session.
+- T8 re-review: a fresh-context diff-reviewer over `6a70682..a166938` (tracking files excluded)
+  replaced the inline CS2-CS5 reviews. Verdict BLOCK: every `evidence/change/csN.json` carries
+  `branchFiles` and `preLanded`, which the kata-metrics.v1 `r2.change[]` item forbids
+  (`additionalProperties: false`), so copying them into `kata-metrics.json` would fail validation
+  (E111). The switch, the RED tests and the CS behaviour were confirmed. Fix on
+  fix/change-evidence-schema: `scripts/lib/change-evidence.ts` projects each evidence file to the
+  schema item and `test/change-scenarios/evidence.test.ts` validates it with the contract's own
+  ajv loader. RED 523d092 → GREEN b1c4284. `make ci` OK. Closing diff-reviewer PASS.
