@@ -35,3 +35,8 @@
   the projections. Exhaustive search finds no plaintext. RED f0e83dd → GREEN a9013ba. First
   `make ci` failed at `sast` (GCM without authTagLength, E108), fixed; `make ci` OK, 259 tests.
   Closing diff-reviewer PASS.
+- E109 (self-review after F008 merged): `GET /streams/{id}` read the opening store and served other
+  participants' decrypted handles, against SPEC §10. Fixed on fix/stream-envelopes: inspection reads
+  the sealed log, a live key is served as its envelope and an erased one as `[erased]` (port
+  `isErased`, ADR-0017 amended). RED 2283267 → GREEN 6d0598f. `make ci` OK, 261 tests. Closing
+  diff-reviewer PASS.
