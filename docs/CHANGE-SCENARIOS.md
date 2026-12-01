@@ -19,3 +19,4 @@ How to read the table:
 | CS1 | AI usage criterion, weight per jam | 4 / +103 / −1 (incl. the shared test helper and ADR-0019) | 3 / 7 | 0 | jams, evaluation, results | 1.67 |
 | CS2 | Judge weight by judge type | 2 / +5 / −1 | 8 / 30 | 0 | evaluation, results | 1.87 |
 | CS3 | HMAC-signed webhook channel | 2 / +5 / −1 | 11 / 87 | 0 | notifications | 1.84 |
+| CS4 | Deadline extension shifting later phases, time-zone aware | 2 / +5 / −1 | 7 / 12 | 0 | jams | 2.22 |

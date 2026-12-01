@@ -61,3 +61,7 @@
   estimate 11 files / 87 lines; 0 tests broken. RED e2a4ee8 → GREEN 3b70d98. `make ci` OK, 287
   tests, 1.84 min, both CS3 Hurl files green on hurl 8.1.0. Closing review PASS, inline
   (subagent budget reached).
+- T8/CS4: deadline extension turned on (ADR-0019). Branch 2 files, +5/−1; pre-landed estimate
+  7 files / 12 lines; 0 tests broken. RED 887054c → GREEN 1941e5f. `make ci` OK, 294 tests,
+  2.22 min, the 3 CS4 Hurl files green on hurl 8.1.0. Closing review PASS, inline (subagent
+  budget reached).
