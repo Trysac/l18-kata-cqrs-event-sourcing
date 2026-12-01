@@ -63,8 +63,9 @@ export async function createServer(
 > {
   const clock = new TestableClock(opts.testMode ? (opts.clockFixed ?? DEFAULT_TEST_CLOCK) : null);
   const handle = await openStore(opts.store);
-  // ADR-0017: the master key lives only in this process; participant_keys holds wrapped keys
-  let currentVault = new KeyVault({ masterKey: randomBytes(32) });
+  // ADR-0017: the master key lives only in this process; participant_keys holds wrapped keys.
+  // Assigned by build() below before the server is returned; a test reset replaces it.
+  let currentVault!: KeyVault;
   const build = async (store: EventStore) => {
     currentVault = new KeyVault({ masterKey: randomBytes(32) });
     const next = createUseCases({
