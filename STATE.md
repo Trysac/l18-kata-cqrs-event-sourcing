@@ -1,19 +1,19 @@
 # Kata CQRS + event sourcing — state
 
-Last update: 2026-12-01 (F007 upcasting RatingCast v1->v2, ADR-0016; make ci OK, 201 tests; diff-reviewer PASS)
+Last update: 2026-12-01 (F008 crypto-shredding, ADR-0017; make ci OK, 259 tests; diff-reviewer PASS)
 Phase: F1 — Event store, deciders and projections green on the KataJam suite
 
 ## Waiting on Miguel
 - Make the repository public (sheet says public; wave rule keeps it private) (since 2026-12-01; ref odd/tasks/l18.md T11)
 - Authorize the Docker phase (since 2026-12-01; ref odd/tasks/docker-phase.md D1-D4)
-- Confirm or overrule the `revisable-por-miguel` ADRs 0002, 0008, 0014 and 0015 (0015: read model in memory instead of `read` tables) (since 2026-12-01; ref odd/tasks/l18.md T12)
+- Confirm or overrule the `revisable-por-miguel` ADRs 0002, 0008, 0014, 0015, 0016 and 0017 (0015: read model in memory instead of `read` tables; 0017: master key only in process memory) (since 2026-12-01; ref odd/tasks/l18.md T12)
 - Authorize the Hurl 8.1.0 download; conformance runs meanwhile on hurl-lite, ADR-0011 (since 2026-12-01; ref odd/tasks/l18.md T13)
 
 ## Blocked
 - none
 
 ## Next step
-- T6: crypto-shredding (F008, ADR-0006, SPEC §7).
+- T7: replay viewer (SPEC S6).
 
 ## Blocks
 | Block | Content | Status | Verify |
