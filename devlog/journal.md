@@ -81,3 +81,10 @@
   fix/change-evidence-schema: `scripts/lib/change-evidence.ts` projects each evidence file to the
   schema item and `test/change-scenarios/evidence.test.ts` validates it with the contract's own
   ajv loader. RED 523d092 → GREEN b1c4284. `make ci` OK. Closing diff-reviewer PASS.
+- T12 (delegated): a fresh-context reviewer that read only SPEC, the ADRs and the code returned
+  confirm for ADR-0002, 0008, 0015, 0017 and 0018 ("revisado por agente por delegación de Miguel
+  2026-12-01"), so no revert and no RED/GREEN. Each ADR got a Review section with notes; follow-ups:
+  the dead KeyVault allocation in `apps/server/main.ts` (0017), the viewer has no hasher (0018).
+  Closing diff-reviewer BLOCK on one false note: ADR-0015 claimed a non-numeric `?minPosition=`
+  waited 2 s, but `awaitPosition` already rejects it as invalid input; corrected in 8d3e6f7.
+  ADR-0014, 0016 and 0019 were outside the delegated scope and stay needs-miguel.

@@ -1,6 +1,6 @@
 # ADR-0017: Crypto-shredding at the store boundary
 
-- Status: accepted · revisable-por-miguel
+- Status: accepted · revisable-por-miguel · confirmed (revisado por agente por delegación de Miguel 2026-12-01)
 - Date: 2026-12-01
 - Feature: F008 (SPEC §7, CS5, ADR-0006)
 
@@ -38,3 +38,9 @@ the audit event and what readers see after erasure.
 - The CLI rebuild runs out of process without the master key and sees envelopes (follow-up).
 - Alternative rejected: encrypt inside the deciders. It would leak a crypto port into the pure
   domain and make the decider tests key-dependent.
+
+## Review (2026-12-01)
+Verdict: **confirm**, revisado por agente por delegación de Miguel 2026-12-01. A fresh-context reviewer read only SPEC, the ADRs and the code.
+Notes:
+- SPEC §7 names email, handle and display name; the domain only carries `handle`, the one field sealed today.
+- `apps/server/main.ts` allocates a `KeyVault` that `build()` replaces right after: dead allocation, follow-up.
