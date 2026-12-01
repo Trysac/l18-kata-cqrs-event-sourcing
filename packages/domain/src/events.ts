@@ -20,6 +20,19 @@ export type RaterRole = "participant" | "judge";
 export const AI_USAGE_KEY = "ai-usage";
 export const GUEST_JUDGE_DEFAULT_WEIGHT = 3;
 
+/** One criterion's score as stored in RatingCast v2: a list ordered by key (ADR-0016). */
+export type ScoreEntry = { key: string; value: number };
+export const toScoreList = (scores: Record<string, number>): ScoreEntry[] =>
+  Object.keys(scores)
+    .sort()
+    .map((key) => ({ key, value: scores[key]! }));
+export const fromScoreList = (list: ScoreEntry[]): Record<string, number> =>
+  Object.fromEntries(list.map((s) => [s.key, s.value]));
+/** Scores as they may sit in the log: v2 list, or the v1 record a fold may still meet (ADR-0016). */
+export type Scores = ScoreEntry[] | Record<string, number>;
+export const scoreRecord = (s: Scores): Record<string, number> =>
+  Array.isArray(s) ? fromScoreList(s) : { ...s };
+
 export type Criterion = { key: string; name: string; weight: number };
 export type Schedule = { startsAt: string; submissionDeadline: string; judgingEndsAt: string };
 export type ExtendBy = { days?: number; hours?: number; minutes?: number };
@@ -147,7 +160,7 @@ export type BallotEvent =
         raterId: string;
         raterRole: RaterRole;
         weight: number;
-        scores: Record<string, number>;
+        scores: Scores;
         replaced: boolean;
         at: string;
       }

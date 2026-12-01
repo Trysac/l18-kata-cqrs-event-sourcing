@@ -27,7 +27,9 @@ import {
   type Team,
 } from "#domain/team.ts";
 import { instant, isoSecond } from "#domain/time.ts";
+import { encode, upcast } from "#domain/upcasting.ts";
 import type { EventStore, NewEvent, StoredEvent } from "#eventstore/event-store.ts";
+import { upcastingStore } from "#eventstore/upcasting-store.ts";
 import { Projector } from "#projections/projector.ts";
 import { createReadModel, PROJECTIONS, type ReadModel } from "#projections/read-model.ts";
 import { authorize } from "./authorization.ts";
@@ -72,7 +74,9 @@ const nodeHasher: Hasher = {
 };
 
 export function createUseCases(d: Dependencies) {
-  const { store, clock, ids } = d;
+  const { clock, ids } = d;
+  // readers only ever see current schemas (ADR-0016)
+  const store = upcastingStore(d.store, upcast);
   const hasher = d.hasher ?? nodeHasher;
   const waitMs = d.readWaitMs ?? 2000;
   const index = new WriteIndex();
@@ -122,7 +126,8 @@ export function createUseCases(d: Dependencies) {
     };
     for (const { streamId, event } of emitted) {
       const list = byStream.get(streamId) ?? [];
-      list.push({ type: event.type, data: event.data, metadata });
+      // the decider's domain shape is lifted to the schema the store records (ADR-0016)
+      list.push({ ...encode(event.type, event.data), metadata });
       byStream.set(streamId, list);
     }
     const stored = await store.appendBatch(
