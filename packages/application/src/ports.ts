@@ -35,3 +35,16 @@ export interface Page<T> {
   lastKey: string | null;
   keys: string[];
 }
+
+/** AES-256-GCM envelope of one personal field (ADR-0006, ADR-0017). */
+export type Envelope = { enc: "v1"; kid: string; iv: string; ct: string; tag: string };
+
+/** What an envelope opens to once its participant's key is gone. */
+export const ERASED = "[erased]";
+
+/** Crypto-shredding: one data key per participant; erasing it makes every envelope unreadable. */
+export interface PersonalDataVault {
+  seal(participantId: string, plaintext: string): Envelope;
+  open(envelope: Envelope): string;
+  erase(participantId: string, at: string): void;
+}

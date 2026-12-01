@@ -60,7 +60,11 @@ export type ParticipantEvent =
       { participantId: string; handle: string; role: Role; judgeType: JudgeType | null; at: string }
     >
   | Ev<"JudgeTypeChanged", { participantId: string; judgeType: JudgeType; at: string }>
-  | Ev<"ParticipantDeleted", { participantId: string; pseudonym: string; at: string }>;
+  | Ev<"ParticipantDeleted", { participantId: string; pseudonym: string; at: string }>
+  | Ev<
+      "PersonalDataErased",
+      { participantId: string; erasedBy: string; fields: string[]; at: string }
+    >;
 
 export type JamScheduledData = {
   jamId: string;

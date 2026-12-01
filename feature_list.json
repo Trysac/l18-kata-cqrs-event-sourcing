@@ -72,7 +72,7 @@
       "spec_ref": "SPEC.md",
       "verification_cmd": "pnpm exec vitest run test/shredding",
       "steps": ["focused tests green", "make ci green"],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F009",

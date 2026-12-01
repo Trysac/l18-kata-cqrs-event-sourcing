@@ -29,3 +29,9 @@
   publishes the final results the v1 code computed. RED eb95cb0, amended c1e7a6e (E107: the
   decider keeps the record pinned by ballot.test.ts; commit encodes to v2) → GREEN 8c91bdd.
   `make ci` OK, 201 tests. Closing diff-reviewer PASS.
+- T6/F008: crypto-shredding (ADR-0017, revisable-por-miguel). AES-256-GCM key vault (one data key per
+  participant, wrapped by a boot-time master key) behind a store decorator that seals
+  `ParticipantRegistered.handle`; erasure commits `PersonalDataErased`, drops the key and rebuilds
+  the projections. Exhaustive search finds no plaintext. RED f0e83dd → GREEN a9013ba. First
+  `make ci` failed at `sast` (GCM without authTagLength, E108), fixed; `make ci` OK, 259 tests.
+  Closing diff-reviewer PASS.

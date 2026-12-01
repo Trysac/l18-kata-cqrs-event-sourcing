@@ -34,6 +34,8 @@ export function evolveParticipant(s: ParticipantState, e: ParticipantEvent): Par
       return s && { ...s, judgeType: e.data.judgeType };
     case "ParticipantDeleted":
       return s && { ...s, handle: e.data.pseudonym, deleted: true };
+    case "PersonalDataErased":
+      return s;
   }
 }
 
@@ -128,6 +130,31 @@ export function deleteParticipant(cmd: DeleteParticipant, target: ParticipantSta
       event: {
         type: "ParticipantDeleted",
         data: { participantId: target.id, pseudonym: cmd.pseudonym, at: isoFull(cmd.now) },
+      },
+    },
+  ];
+}
+
+/**
+ * CS5 audit (ADR-0017): who erased whose personal fields, and when. Emitted after
+ * `deleteParticipant` in the same batch; the key itself is dropped by the vault adapter.
+ */
+export function eraseParticipantData(cmd: {
+  actor: Actor;
+  participantId: string;
+  now: Temporal.Instant;
+}): Emitted[] {
+  return [
+    {
+      streamId: streams.participant(cmd.participantId),
+      event: {
+        type: "PersonalDataErased",
+        data: {
+          participantId: cmd.participantId,
+          erasedBy: cmd.actor.id,
+          fields: ["handle"],
+          at: isoFull(cmd.now),
+        },
       },
     },
   ];

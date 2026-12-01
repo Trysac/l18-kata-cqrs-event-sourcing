@@ -10,6 +10,7 @@ import { DEFAULT_TEST_CLOCK, TestableClock } from "#shared/time.ts";
 import type { EventStore } from "#eventstore/event-store.ts";
 import { MemoryEventStore } from "#eventstore/memory-event-store.ts";
 import { createUseCases, type UseCases, type User } from "#application/usecases.ts";
+import { KeyVault } from "#adapters/crypto/key-vault.ts";
 import { openPgliteEventStore } from "#adapters/pg/pg-event-store.ts";
 import { registerRest } from "#adapters/rest/rest.ts";
 import { LogDispatcher, LogNotifier } from "#adapters/notifications/dispatcher.ts";
@@ -57,12 +58,18 @@ async function openStore(kind: ServerOptions["store"]): Promise<StoreHandle> {
 
 export async function createServer(
   opts: ServerOptions,
-): Promise<Chassis<User> & { eventStore(): EventStore; close(): Promise<void> }> {
+): Promise<
+  Chassis<User> & { eventStore(): EventStore; keyVault(): KeyVault; close(): Promise<void> }
+> {
   const clock = new TestableClock(opts.testMode ? (opts.clockFixed ?? DEFAULT_TEST_CLOCK) : null);
   const handle = await openStore(opts.store);
+  // ADR-0017: the master key lives only in this process; participant_keys holds wrapped keys
+  let currentVault = new KeyVault({ masterKey: randomBytes(32) });
   const build = async (store: EventStore) => {
+    currentVault = new KeyVault({ masterKey: randomBytes(32) });
     const next = createUseCases({
       store,
+      vault: currentVault,
       clock,
       ids: { next: (prefix) => `${prefix}_${randomBytes(6).toString("hex")}` },
       secrets: { generate: () => randomBytes(32).toString("hex") },
@@ -130,6 +137,8 @@ export async function createServer(
     ...chassis,
     /** The event store currently behind the use cases (a test reset swaps it). */
     eventStore: () => handle.store,
+    /** The `participant_keys` table currently behind the use cases (a test reset swaps it). */
+    keyVault: () => currentVault,
     close: async () => {
       await chassis.app.close();
       current.close();
