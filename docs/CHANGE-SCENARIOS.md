@@ -12,8 +12,10 @@ How to read the table:
   the cost of applying the scenario today.
 - **Pre-landed**: an estimate, not a diff. Source files (tests and builds excluded) and lines that
   name the scenario's contract terms, where the behaviour lives in the base.
-- **Closing review**: CS1 by a fresh-context diff-reviewer; CS2-CS5 inline only (subagent
-  budget used), a fresh re-review is pending.
+- **Closing review**: CS1 by a fresh-context diff-reviewer; CS2-CS5 inline first, then a
+  fresh-context diff-reviewer over `6a70682..a166938` (2026-12-01): BLOCK, the evidence files carry
+  `branchFiles`/`preLanded`, which `r2.change[]` forbids. Fixed: the release copies only the schema
+  fields (`scripts/lib/change-evidence.ts`, validated by `test/change-scenarios/evidence.test.ts`).
 - **Tests broken**: existing tests that failed once the scenario was applied (`make ci`).
 
 | CS | Change | Branch files / +lines / −lines | Pre-landed files / lines | Tests broken | Contexts | CI min |
