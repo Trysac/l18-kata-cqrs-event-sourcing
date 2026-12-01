@@ -29,7 +29,21 @@ must keep loading. The log is immutable, so old events are lifted on read, never
   pinned by sha256; the oracle is the final leaderboard the v1 code computed over it.
 
 ## Consequences
-- Every read pays one map over the events; negligible at kata scale, measured in T9.
+- Every read pays one map over the events; negligible at kata scale; not timed (amended 2026-12-01 after the review below).
 - A v3 adds one step and bumps `CURRENT_SCHEMA`; the v1 corpus test keeps guarding the chain.
 - Alternative rejected: migrate the log in place (copy-and-replace). It breaks the append-only
   guarantee and the asOf replay, and the pglite store would need a forward-only data migration.
+
+## Review (2026-12-01)
+
+Revisado por agente por delegación de Miguel 2026-12-01: confirm.
+
+Notes:
+- The v2 list is sorted by key (`packages/domain/src/events.ts:25-27`). Only RatingCast is in `CURRENT_SCHEMA` (`packages/domain/src/upcasting.ts:6`). The upcaster is pure and throws on newer versions (`upcasting.ts:30-43`).
+- The decorator covers reads, appends and subscriptions, and passes snapshots through (`packages/eventstore/src/upcasting-store.ts:10-21`). Wired in `packages/application/src/usecases.ts:92-94`.
+- The fold accepts the v1 record (`packages/domain/src/ballot.ts:40`, `events.ts:32-34`). Integration keeps the record shape (`packages/application/src/integration.ts:86`).
+- The frozen corpus has 24 lines with sha256 83ebb115…d697e3133, matching `test/upcasting/upcasting.test.ts:42-44`.
+- "Negligible, measured in T9" is not supported by `evidence/volume/volume.json`.
+
+Follow-ups: drop "measured in T9" or add an upcast timing.
+Applied 2026-12-01: "measured in T9" removed.

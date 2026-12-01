@@ -31,7 +31,8 @@ them.
   (ADR-0017). A restart starts from an empty log and earlier wrapped keys cannot be unwrapped.
   This is the kata's local runtime; durable PostgreSQL 17 is the Docker phase.
 - The read model is rebuilt from the log at boot (ADR-0015). Seed-size boot is instant; at about
-  1 M events it takes 10.3 s and 2.26 GB of heap (`make volume`).
+  1 M events it takes 10.3 s and 2.26 GB of heap (`make volume`). The 5 s boot target applies to the
+  durable store (ADR-0020).
 
 ## Inspecting the log
 
@@ -70,6 +71,7 @@ projections, CLI, viewer). It is irreversible by design. The log itself is never
 | Symptom | Cause | Action |
 |---|---|---|
 | `EADDRINUSE` on 21800/21801 | a previous server or suite still running | stop it, or `KATAJAM_PORT=<free port>` |
+| `kata ... --seed` fails to listen on 21820 | `make viewer-serve` holds the port | stop the preview, or pass `--port` |
 | `409 concurrent-modification` | expected version clash on a stream | reload and retry the command |
 | Read misses a just-written change | projection behind | pass `?minPosition=` |
 | `make volume` runs out of memory | heap limit | the recipe sets `--max-old-space-size=8192`; reduce `--copies` |

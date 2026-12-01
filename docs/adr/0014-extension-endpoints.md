@@ -28,7 +28,23 @@ were where the contract lives, who may read raw streams and what "lag" means.
   an adapter's contract test may boot the composition root. Production code keeps both rules.
 
 ## Consequences
-- An `asOf` read costs O(log size); acceptable at kata scale (seed ≈ 4 k events), measured in T9.
+- An `asOf` read costs O(log size); acceptable at kata scale (seed ≈ 4 k events); not timed (amended 2026-12-01 after the review below).
 - Once crypto-shredding lands (F008), streams return ciphertext envelopes for PII fields; erased
   participants read `[erased]` after a rebuild.
 - Alternative rejected: a snapshot per day for `asOf` — faster, but a second source of truth.
+
+## Review (2026-12-01)
+
+Revisado por agente por delegación de Miguel 2026-12-01: confirm.
+
+Notes:
+- The extension contract exists and marks the operations `x-kata-extension: true` (`contract/extensions/l18-extensions.openapi.yaml:16,38,57`).
+- asOf is a full-log scan with per-page filtering (`packages/application/src/usecases.ts:684-694`); the live model is untouched.
+- Streams are organizer-only (`packages/application/src/authorization.ts:36`); the response omits metadata (`usecases.ts` stream, ~706-720).
+- Projection lag is `max(0, head - checkpoint)` (`usecases.ts:723-734`).
+- Dependency rules match (`.dependency-cruiser.cjs:19-20,66`).
+- The echoed asOf is floored to whole seconds (`packages/domain/src/time.ts:7-9`).
+- "Measured in T9" is not supported: `evidence/volume/volume.json` has no asOf timing.
+
+Follow-ups: remove "measured in T9" or add an asOf timing.
+Applied 2026-12-01: "measured in T9" removed.

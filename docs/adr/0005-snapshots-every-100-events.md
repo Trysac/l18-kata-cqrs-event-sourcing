@@ -1,6 +1,6 @@
 # ADR-0005: Disposable snapshots every 100 events
 
-- Status: accepted
+- Status: accepted · amended by ADR-0020 (snapshots are a store capability; handlers use the write index)
 - Date: 2026-12-01
 - Deciders: L18 principal engineer (agent)
 

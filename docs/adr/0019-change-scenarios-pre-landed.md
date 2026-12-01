@@ -38,3 +38,15 @@ on the Hurl binary. In-process hurl-lite runs of all CS files already passed
   working, reviewed code only to produce a diff, and risks breaking the seed (`judgeType`).
 - Alternative rejected: feature flags per CS. They add a runtime switch the contract does not
   ask for, only to fake an "off" state.
+
+## Review (2026-12-01)
+
+Revisado por agente por delegación de Miguel 2026-12-01: cannot-confirm (decisión de portafolio: desviación del protocolo común de medición CS; rompe la comparación con L13).
+
+Notes:
+- The contract measures a CS applied after the base (`contract/katajam-spec/change-scenarios/README.md`; `docs/implementing-a-kata.md:67-71`; `docs/spec/metrics.md:38`). Pre-landing makes the branch cost a single-line flag flip (commits 577b69c, 3b70d98, 1941e5f, 89f7481 each show `1 1 kata.config.json`).
+- No `change/cs*` ref exists (`git branch -a`); the command in docs/CHANGE-SCENARIOS.md no longer resolves. Numbers trace only to merge commits (a166938, f04f7d0, 6a70682).
+- preLanded is a name-grep count (`scripts/measure-change.ts:52-64`); testsBroken is a CLI argument (`scripts/measure-change.ts:74`).
+- Confirmed: all five CS are on main (`kata.config.json`); conformance loop (`scripts/conformance.ts:71-77`).
+
+Follow-ups: Miguel to choose between reverting to the contract protocol or labelling the change group non-comparable to L13; recompute the branch column from merge commits.

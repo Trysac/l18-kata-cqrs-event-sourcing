@@ -20,5 +20,23 @@ projection and take < 5 s. Without Docker there is no long-lived database to poi
 
 ## Consequences
 - The golden test compares rebuild and event-by-event fold digests for all six projections on the
-  seed (4089 events); a full rebuild of one projection takes about 15 ms.
-- `--seed` costs ~6 s of HTTP loading per run; a Postgres source arrives with the Docker phase.
+  seed (4,089 events) and bounds the rebuild at < 5 s. A rebuild folds all six projections; the
+  seed fold is about 14 ms (derived from the 1 M-event throughput in `evidence/volume/volume.json`,
+  not measured on the seed).
+- `--seed` loads the seed over HTTP on every run (time not measured); a Postgres source arrives
+  with the Docker phase. Its default port 21820 is also the viewer preview port: stop
+  `make viewer-serve` or pass `--port`.
+- (Figures amended 2026-12-01 after the delegated review below.)
+
+## Review (2026-12-01)
+
+Revisado por agente por delegación de Miguel 2026-12-01: confirm (diseño); corregir las cifras derivadas.
+
+Notes:
+- Exit codes and flags match (`cli/kata.ts:77,89,92`; `cli/store.ts`). Digest and checkpoint as stated (`cli/commands.ts:85-89,114`).
+- A rebuild folds all six projections, not one (`evidence/volume/volume.json`, rebuild.projection). "Canonical order" only sorts jams by slug (`cli/commands.ts:63-68`).
+- The golden test asserts >1000 events, digest equality and <5 s (`cli/test/seed-golden.test.ts:19-28`), not 4089 events or 15 ms. The 15 ms is derivable from `volume.json` throughput but not measured on the seed.
+- `--seed` uses port 21820, which is also the viewer preview port (SPEC §8; Makefile).
+
+Follow-ups: fix the "one projection" wording; label the 15 ms as derived or measure it; document the port clash.
+Applied 2026-12-01 in the Consequences above.

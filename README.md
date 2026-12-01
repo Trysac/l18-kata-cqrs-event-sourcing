@@ -68,7 +68,7 @@ adapters/{pg,rest,crypto,notifications}   apps/server   apps/replay-viewer   cli
 
 Dependency rules are enforced by dependency-cruiser in `make ci`. Details:
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Operations: [docs/RUNBOOK.md](docs/RUNBOOK.md).
-Decisions: [docs/adr/](docs/adr/) (19 ADRs). Change scenarios:
+Decisions: [docs/adr/](docs/adr/) (20 ADRs). Change scenarios:
 [docs/CHANGE-SCENARIOS.md](docs/CHANGE-SCENARIOS.md).
 
 ## Measurements
@@ -84,7 +84,7 @@ the local development PC (Intel Core Ultra 7 258V, 8 vCPU, 32 GB, Windows 11, No
 | Source size | 5,498 non-blank lines in 42 files (tests excluded) |
 | Seed rebuild (4,089 events) | 19 ms (target < 5 s) |
 | 1 M-event rebuild (1,001,805 events, 882,000 streams, memory) | 3.34 s, ≈ 300,000 events/s |
-| Write-side boot replay at 1 M events | 10.3 s (over the 5 s ADR-0015 revisit threshold) |
+| Write-side boot replay at 1 M events | 10.3 s (in-memory runtime; the 5 s target applies to the durable store, ADR-0020) |
 | Heap after boot at 1 M events | 2.26 GB |
 | Load one 10,000-event stream | 68.8 ms full fold, 0.6 ms from a snapshot |
 
@@ -93,14 +93,14 @@ start, container image, ZAP.
 
 ### Findings from the volume test
 
-- **Snapshots are not used by the command handlers.** ADR-0005 and SPEC §4 describe a snapshot
-  every 100 events; the event store implements `saveSnapshot`/`loadSnapshot` and the effect is
-  measured above, but the handlers load state from the in-memory write index (ADR-0009) and never
-  read snapshots. Implement or supersede ADR-0005: needs Miguel.
-- **The boot replay crosses the ADR-0015 threshold.** At 1 M events the write side needs 10.3 s to
-  rebuild its index and read model at boot (threshold 5 s), with 2.26 GB of heap. The seed-size
-  boot is instant. ADR-0015 says to revisit: persistent projections or snapshot-based boot.
-  Needs Miguel.
+- **Snapshots are not used by the command handlers.** The event store implements
+  `saveSnapshot`/`loadSnapshot` and the effect is measured above, but the handlers read state from
+  the in-memory write index (ADR-0009), which already holds every aggregate. ADR-0020 narrows
+  ADR-0005: snapshots are a store capability until the durable store uses them for boot.
+- **The boot replay crosses the old ADR-0015 threshold.** At 1 M events the write side needs 10.3 s
+  to rebuild its index and read model at boot (5 s trigger), with 2.26 GB of heap. The in-memory
+  runtime starts empty after a restart, so ADR-0020 moves the 5 s target to the durable store:
+  boot from a persisted snapshot plus the tail, checked in the Docker-phase volume run (D4).
 
 ## L13 comparison
 
