@@ -120,3 +120,10 @@
   numbers were kept and cited. Docs fixed to the measured figures (05dd245); `make ci` OK, 332 tests.
   The closing diff-review was inline too, so the gestor recorded it as debt, not PASS: merged
   without the v1.0.0 tag, held until a fresh review of 16e476b..HEAD + SPEC (T18, needs-miguel).
+
+- T18 (fresh closing review): a read-only session ran a fresh-context diff-reviewer over
+  16e476b..11d9a11 against SPEC, ADR-0020 and odd/tasks. PASS, no Critical or High: C3 fix
+  (authorize before lookup, usecases.ts) covered by its RED test; KeyVault definite assignment
+  safe; SPEC amendments match the code; T16/T17 hardening tracked, ADR-0019 needs-miguel and not
+  blocking. Reviewer checks: tsc OK, application tests 7/7; full `make ci` not rerun (332 tests at
+  05dd245 per T10). This replaces the inline closing review recorded as debt; v1.0.0 tagged.
