@@ -21,3 +21,6 @@
 - T6/F005: extensions asOf, `/streams/{id}`, `/projections` (ADR-0014), RED 25ffd40 → GREEN 656f4e8.
   First full `make ci` failed at `deps` (E106), fixed in the rules; `make ci` OK, 185 tests,
   lines 93.98 %. Closing diff-reviewer PASS.
+- E3 retro BLOCK closed on fix/read-your-writes: RED f8e28be → GREEN ae47df6 (`?minPosition=` waits
+  ≤ 2 s on GET, 400 at /minPosition otherwise); read model in memory recorded as ADR-0015
+  (revisable-por-miguel) with SPEC §6 amended. `make ci` OK, 191 tests. Closing diff-reviewer PASS.

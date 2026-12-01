@@ -52,7 +52,7 @@ adapters/{rest,pg,crypto,webhook}   apps/server   apps/replay-viewer   cli/
 
 ## 6. Projections and reads
 - `jam_view`, `team_view`, `submission_list`, `leaderboard_live`, `leaderboard_final`, `audit_timeline`;
-  one `projection_checkpoints` row each; tables in schema `read`, rebuildable from zero.
+  one checkpoint each; held in process memory and rebuilt from zero at boot (ADR-0015, revisable).
 - Runner applies events in global order. In test mode and on `?minPosition=` the query waits (≤ 2 s) for
   the checkpoint, so the black-box suite sees its own writes; headers `X-Consistency: eventual`,
   `X-Projection-Position`.
