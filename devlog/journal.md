@@ -100,3 +100,14 @@
 - Merge 2 (T12) re-review at the gestor's request: fresh diff-reviewer over 07d6019..d40de10
   after the 8d3e6f7 fix: PASS. The gestor also passed on Miguel's delegation for ADR-0012, 0013,
   0014, 0016 and 0019; that review runs next.
+
+- Delegated review of ADR-0012, 0013, 0014, 0016 and 0019 (gestor, by Miguel's delegation): a
+  fresh-context reviewer returned 0012 overrule (the read-consistency paragraph said only command
+  responses wait; the code bounds every GET query at 2 s), 0013/0014/0016 confirm with unsupported
+  figures ("measured in T9", 15 ms, 6,500 events) corrected, 0019 cannot-confirm (portfolio
+  decision, stays needs-miguel). Docs amended to match the code; no code change.
+- T14/T15 (gestor: not Miguel's): chose a new ADR over a snapshot boot. The in-memory runtime starts
+  empty after a restart and the handlers never read streams, so per-stream snapshots cannot speed up
+  boot; a global boot snapshot needs a serialized write index and six projections (> 2 cycles).
+  ADR-0020 moves the 5 s trigger to the durable store (debt in docker-phase D4) and narrows ADR-0005.
+  Fresh diff-reviewer PASS, ADR-0020 confirm. Commit ad9d7d8.

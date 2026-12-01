@@ -1,6 +1,6 @@
 # ADR-0020: Boot threshold on the durable store; snapshots are a store capability (amends ADR-0005, ADR-0015)
 
-- Status: accepted
+- Status: accepted · confirmed (revisado por agente por delegación de Miguel 2026-12-01)
 - Date: 2026-12-01
 - Amends: ADR-0015 (revisit trigger), ADR-0005 (scope)
 - Found by: T9 volume test (`evidence/volume/volume.json`); resolves T14 and T15
@@ -38,3 +38,14 @@ log. Booting over 1 M events only happens in the volume test, which pre-loads th
 - Alternative rejected for now: a global boot snapshot on the in-memory runtime. It needs that
   serialization (more than two RED/GREEN cycles in the application core) for a store that does
   not survive a restart.
+
+## Review (2026-12-01)
+
+Revisado por agente por delegación de Miguel 2026-12-01: confirm.
+
+Notes:
+- Figures match `evidence/volume/volume.json`; the ≈ 7.0 s sync is labelled derived.
+- Boot order `serial(sync)` then `projector.start()` (`packages/application/src/usecases.ts:225-227`); `sync` feeds the write index and the integration feed (`:110-130`).
+- The only `readStream` in the use cases is the organizer-only `stream()` query (`usecases.ts:705`); commands run against the write index.
+- Snapshot port contract on both adapters (`packages/eventstore/test/event-store.contract.test.ts:11-15,111`); snapshot == full fold property in `packages/domain/test/properties.test.ts:79-108`.
+- Debt recorded in Consequences and `odd/tasks/docker-phase.md` D4. D4 needs the Docker authorisation, so the 5 s target stays unverified until that run.
