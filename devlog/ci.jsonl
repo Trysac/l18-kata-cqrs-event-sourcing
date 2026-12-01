@@ -1,0 +1,3 @@
+{"schema":"devlog.v1","type":"ci","at":"2026-12-01T13:01:17-05:00","branch":"feat/extensions","sha":"656f4e8","target":"ci","conclusion":"failure","minutes":0.35,"failed_step":"deps","tests_total":null,"tests_failed":null}
+{"schema":"devlog.v1","type":"ci","at":"2026-12-01T13:01:59-05:00","branch":"feat/extensions","sha":"656f4e8","target":"ci","conclusion":"failure","minutes":0.09,"failed_step":"format","tests_total":null,"tests_failed":null}
+{"schema":"devlog.v1","type":"ci","at":"2026-12-01T13:03:53-05:00","branch":"feat/extensions","sha":"656f4e8","target":"ci","conclusion":"success","minutes":1.74,"failed_step":null,"tests_total":232,"tests_failed":0}
