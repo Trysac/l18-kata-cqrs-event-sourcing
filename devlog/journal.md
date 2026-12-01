@@ -10,3 +10,6 @@
   `contract/katajam-spec` (ADR-0002).
 - F1 scaffold: tooling reused from L13 (shared platform, scripts, gates), own `SPEC.md`,
   dependency rules for pure deciders, ADRs 0001-0008.
+- T4 prep: Hurl is not installed and its download waits on Miguel (T13). `scripts/lib/hurl-lite.ts`
+  runs the suite's Hurl subset in process; on the oracle it passes 59/59 plus prod-mode and fails
+  for each of the 12 seeded faults (ADR-0011).
