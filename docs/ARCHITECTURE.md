@@ -14,7 +14,7 @@ adapters/crypto ►│        └──► packages/eventstore (port + memory ad
 adapters/notifications                                                    │
                  └────────────────────────────────────────────────────────┘
 apps/replay-viewer ──► application + domain + projections + eventstore (browser build)
-cli/ ──► eventstore port + projections
+cli/ ──► adapters/pg + apps/server + seed loader (second composition root, ADR-0013)
 packages/shared: technical platform from L13 (chassis, problems, tokens, time), no domain
 ```
 

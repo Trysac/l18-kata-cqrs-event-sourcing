@@ -1,6 +1,6 @@
 # ADR-0016: RatingCast v2 and upcasting at the store boundary
 
-- Status: accepted · revisable-por-miguel
+- Status: accepted · revisable-por-miguel · confirmed (revisado por agente por delegación de Miguel 2026-12-01)
 - Date: 2026-12-01
 - Feature: F007 (SPEC §7, CS1)
 

@@ -75,6 +75,13 @@ describe("demo identities and jams", () => {
     expect([e.code, e.message]).toEqual(["forbidden", "a participant may not jam create"]);
   });
 
+  it("authorizes a rating withdrawal before looking the rating up (code review C3)", async () => {
+    const { uc } = setup();
+    const org = await uc.demoUser({}, "organizer", "olga");
+    const e = await rejection(uc.withdrawRating({}, org, "sub_missing"));
+    expect([e.code, e.message]).toEqual(["forbidden", "a organizer may not rating withdraw"]);
+  });
+
   it("finds active users only", async () => {
     const { uc } = setup();
     const ann = await uc.demoUser({}, "participant", "ann");

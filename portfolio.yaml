@@ -18,7 +18,11 @@ links:
   caseStudy: hub
 problem: "Event sourcing is sold on auditability and time travel, and rejected on complexity, mostly without numbers. This kata builds the KataJam contract with an event-sourced write side and CQRS projections and measures it against the L13 single model."
 outcomes:
-  - "Pending: filled from make ci and metrics at release."
+  - "59/59 KataJam acceptance files green, base plus five change scenarios, 476 CloudEvents checked"
+  - "Line coverage 94.35 % and decider mutation score 92.32 %, zero dependency-rule violations"
+  - "1,001,805 events rebuilt into projections in 3.34 s; time travel with asOf over the log"
+  - "Erasure by crypto-shredding with an immutable log; RatingCast v1 to v2 upcasting"
+  - "Replay viewer runs the real deciders in the browser in 694,877 B"
 evidence: []
 highlights: []
 # Private until Miguel decides (owner rule of 2026-11-21); a private entry carries no repo link.

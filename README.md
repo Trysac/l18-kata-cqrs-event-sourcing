@@ -40,7 +40,7 @@ pnpm kata es:replay --to 2000 --seed            # read model as of a global posi
 pnpm kata es:inspect team-<id> --seed           # one stream, decoded
 ```
 
-Replay viewer: `make viewer && make viewer-serve` → <http://127.0.0.1:21820/> (static, 684 KB,
+Replay viewer: `make viewer && make viewer-serve` → <http://127.0.0.1:21820/> (static, 694,877 B,
 time slider over the leaderboard, runs the same deciders in the browser).
 
 ### Ports
@@ -79,10 +79,10 @@ the local development PC (Intel Core Ultra 7 258V, 8 vCPU, 32 GB, Windows 11, No
 | Metric | Value |
 |---|---|
 | Conformance | 59/59 Hurl files (46 base + CS1-CS5) + prod-mode; 476 events checked, 0 invalid, 14/14 event types |
-| Line coverage | 93.93 % (domain/eventstore/projections ≥ 90 % enforced) |
-| Mutation score, deciders and projections | 92.32 % (StrykerJS, threshold 85 %) |
-| Source size | 5,498 non-blank lines in 42 files (tests excluded) |
-| Seed rebuild (4,089 events) | 19 ms (target < 5 s) |
+| Line coverage | 94.35 % (domain/eventstore/projections ≥ 90 % enforced) |
+| Mutation score, deciders (domain) | 92.32 % (StrykerJS, threshold 85 %) |
+| Source size | 5,499 non-blank lines in 42 files (tests excluded); 5,157 without comment-only lines |
+| Seed rebuild (4,089 events) | 12 ms for `leaderboard_live` (`pnpm kata es:rebuild leaderboard_live --seed`, one run; target < 5 s) |
 | 1 M-event rebuild (1,001,805 events, 882,000 streams, memory) | 3.34 s, ≈ 300,000 events/s |
 | Write-side boot replay at 1 M events | 10.3 s (in-memory runtime; the 5 s target applies to the durable store, ADR-0020) |
 | Heap after boot at 1 M events | 2.26 GB |
@@ -110,8 +110,8 @@ L18 keeps an event log and derives every read.
 | | L13 hexagonal + DDD | L18 CQRS + ES |
 |---|---|---|
 | Conformance | 59/59 + prod-mode | 59/59 + prod-mode |
-| Source lines / files | 5,862 / 36 | 5,498 / 42 |
-| Line coverage | 93.65 % | 93.93 % |
+| Code lines / files (non-blank, no comment-only lines) | 5,862 / 36 | 5,157 / 42 |
+| Line coverage | 93.65 % | 94.35 % |
 | Mutation score (core) | 93.44 % | 92.32 % |
 | Reads | strong | eventual, `?minPosition=` for read-your-writes |
 | History and audit | audit table | the log itself; `asOf` time travel; stream inspection |

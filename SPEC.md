@@ -25,7 +25,7 @@ packages/eventstore   EventStore port, memory + SQL (Kysely) adapters, snapshots
 packages/projections  six projections as pure reducers over (readModel, event) + runner with checkpoints
 packages/application  command handlers (load → decide → append), queries over read models, permissions
 packages/shared       technical platform reused from L13 (chassis, http problems, tokens, time, PGlite dialect)
-adapters/{rest,pg,crypto,webhook}   apps/server   apps/replay-viewer   cli/
+adapters/{rest,pg,crypto,notifications}   apps/server   apps/replay-viewer   cli/ (second composition root)
 ```
 - Dependency rules (`.dependency-cruiser.cjs`): domain imports only domain (no Node, so the viewer runs the
   same deciders); projections only domain; eventstore is generic; application through ports only.
@@ -37,8 +37,9 @@ adapters/{rest,pg,crypto,webhook}   apps/server   apps/replay-viewer   cli/
   UPDATE/DELETE; on PGlite a trigger raises).
 - `append(streamId, expectedVersion, events)` → `ConcurrencyError` on version clash → `409 concurrent-modification`.
 - Snapshots every 100 events per stream (configurable), disposable: deleting them loses nothing.
-- `readAll(fromPosition)` and `subscribe` by global position; `metadata` carries `commandId`, `actor`,
-  `correlationId`, `causationId`; idempotency by `Idempotency-Key` → `commandId`.
+- `readAll(fromPosition)` and `subscribe` by global position; `metadata` carries `commandId` (random per
+  command), `actor` and `traceparent`; `Idempotency-Key` is honoured by the chassis response cache
+  (`apps/server/main.ts`), not by `commandId` (amended at T10 after the architecture review, A2).
 - Streams: `jam-<id>`, `team-<id>`, `submission-<id>`, `ballot-<raterId>-<submissionId>`, `results-<jamId>`,
   plus `participant-<id>` (identity and CS5 erasure) and `webhook-<id>` (CS3).
 
@@ -97,3 +98,6 @@ README (EN) + README.es.md with ports table, L13 comparison and "When NOT to use
 `docs/ARCHITECTURE.md`, `docs/CHANGE-SCENARIOS.md`, `docs/RUNBOOK.md`; ADRs ≥ 6; `katajam.impl.yaml`
 (`architecture: cqrs-event-sourcing`, `consistency: eventual`); `kata-metrics.json`; devlog and
 `docs/development-report.md`; three reviews in `docs/reviews/`; tag `v1.0.0`; `CHANGELOG.md`.
+
+Status at v1.0.0 (2026-12-01): §9 gates green in `make ci` (coverage 94.35 %, decider mutation 92.32 %);
+§12 delivered. Open: T16 viewer erasure, T17 review hardening (`odd/tasks/l18.md`).

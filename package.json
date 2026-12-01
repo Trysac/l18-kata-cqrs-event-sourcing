@@ -1,6 +1,6 @@
 {
   "name": "l18-kata-cqrs-event-sourcing",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "KataJam with an event-sourced write side and CQRS projections, measured against the L13 single model.",
   "license": "MIT",

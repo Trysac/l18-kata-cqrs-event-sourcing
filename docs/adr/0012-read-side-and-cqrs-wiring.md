@@ -1,6 +1,6 @@
 # ADR-0012: Read side, published feed and CQRS wiring of the server
 
-- Status: accepted, revisable-por-miguel
+- Status: accepted · revisable-por-miguel · overruled in part (revisado por agente por delegación de Miguel 2026-12-01; consistency paragraph amended) · amends ADR-0004
 - Date: 2026-12-01
 - Deciders: L18 principal engineer (agent)
 
