@@ -569,6 +569,7 @@ export function createUseCases(d: Dependencies) {
     },
 
     async withdrawRating(ctx: UnitContext, actor: User, submissionId: string): Promise<void> {
+      authorize(actor, "rating.withdraw");
       return command(async () => {
         const sub = index.submissions.get(submissionId) ?? null;
         if (!sub) throw notFound("submission");
@@ -579,7 +580,6 @@ export function createUseCases(d: Dependencies) {
           jam,
           index.ballot(actor.id, submissionId),
         );
-        authorize(actor, "rating.withdraw");
         await commit(ctx, actor.id, events);
       });
     },
