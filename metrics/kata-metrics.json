@@ -1,0 +1,129 @@
+{
+  "schema": "kata-metrics.v1",
+  "kata": {
+    "id": "l18-kata-cqrs-event-sourcing",
+    "architecture": "cqrs-event-sourcing",
+    "specVersion": "1.0.0",
+    "commit": "60d0f7b",
+    "measuredAt": "2026-12-01T19:39:46Z",
+    "runner": {
+      "os": "Windows_NT (local development PC)",
+      "cpu": "Intel(R) Core(TM) Ultra 7 258V",
+      "vcpu": 8,
+      "memoryGb": 32,
+      "shared": true
+    }
+  },
+  "conformance": {
+    "hurlPassPct": 100,
+    "hurlTotal": 59,
+    "schemathesisFailures": 0,
+    "raceInvariantsExact": false,
+    "zapHighAlerts": null
+  },
+  "code": { "loc": 5498, "coveragePct": 93.93 },
+  "r2": {
+    "conformance": {
+      "hurlPassed": 59,
+      "hurlTotal": 59,
+      "changeScenariosPassed": ["CS1", "CS2", "CS3", "CS4", "CS5"],
+      "eventsChecked": 476,
+      "eventsInvalid": 0,
+      "eventTypesObserved": 14,
+      "webhookSignaturesVerified": 1,
+      "prodModeChecked": true
+    },
+    "load": { "profile": "judging-rush", "runs": 5, "vus": 200, "duration": "5m" },
+    "size": {
+      "locByUnit": {
+        "domain": 1423,
+        "eventstore": 210,
+        "projections": 317,
+        "application": 1232,
+        "shared": 849,
+        "adapter-pg": 231,
+        "adapter-rest": 286,
+        "adapter-crypto": 97,
+        "adapter-notifications": 183,
+        "server": 157,
+        "replay-viewer": 227,
+        "cli": 286
+      },
+      "files": 42
+    },
+    "structure": { "dependencyRuleViolations": 0, "cycles": 0 },
+    "change": [
+      {
+        "scenario": "CS1",
+        "filesTouched": 4,
+        "linesAdded": 103,
+        "linesDeleted": 1,
+        "testsBroken": 0,
+        "contextsTouched": ["jams", "evaluation", "results"],
+        "ciMinutes": 1.67
+      },
+      {
+        "scenario": "CS2",
+        "filesTouched": 2,
+        "linesAdded": 5,
+        "linesDeleted": 1,
+        "testsBroken": 0,
+        "contextsTouched": ["evaluation", "results"],
+        "ciMinutes": 1.87
+      },
+      {
+        "scenario": "CS3",
+        "filesTouched": 2,
+        "linesAdded": 5,
+        "linesDeleted": 1,
+        "testsBroken": 0,
+        "contextsTouched": ["notifications"],
+        "ciMinutes": 1.84
+      },
+      {
+        "scenario": "CS4",
+        "filesTouched": 2,
+        "linesAdded": 5,
+        "linesDeleted": 1,
+        "testsBroken": 0,
+        "contextsTouched": ["jams"],
+        "ciMinutes": 2.22
+      },
+      {
+        "scenario": "CS5",
+        "filesTouched": 2,
+        "linesAdded": 5,
+        "linesDeleted": 1,
+        "testsBroken": 0,
+        "contextsTouched": ["teams", "submissions", "evaluation", "results"],
+        "ciMinutes": 1.92
+      }
+    ],
+    "quality": { "mutationScoreCorePct": 92.32 }
+  },
+  "pending": [
+    {
+      "metric": "/conformance/schemathesisFailures",
+      "reason": "Schemathesis was not run against this implementation; 0 is a placeholder the schema requires"
+    },
+    {
+      "metric": "/conformance/raceInvariantsExact",
+      "reason": "needs judging-rush (Docker phase); false means not verified, not failed"
+    },
+    { "metric": "/conformance/zapHighAlerts", "reason": "ZAP needs Docker (Docker phase)" },
+    {
+      "metric": "/r2/load",
+      "reason": "judging-rush not run: Docker phase; the values are the planned profile, not a run"
+    },
+    {
+      "metric": "/runtime",
+      "reason": "p50/p95/p99, RSS and cold start come from the Docker phase"
+    },
+    { "metric": "/artifact", "reason": "no container image yet (Docker phase)" },
+    {
+      "metric": "/factory",
+      "reason": "session cost figures are added at closure from devlog/sessions.jsonl"
+    },
+    { "metric": "/r2/cost", "reason": "derived from the Docker-phase throughput" }
+  ]
+}

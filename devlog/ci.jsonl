@@ -14,3 +14,4 @@
 {"schema":"devlog.v1","type":"ci","at":"2026-12-01T14:05:21-05:00","branch":"change/cs5","sha":"89f7481","target":"ci","conclusion":"success","minutes":1.92,"failed_step":null,"tests_total":310,"tests_failed":0}
 {"schema":"devlog.v1","type":"ci","at":"2026-12-01T14:28:04-05:00","branch":"fix/change-evidence-schema","sha":"b1c4284","target":"ci","conclusion":"success","minutes":2,"failed_step":null,"tests_total":316,"tests_failed":0}
 {"schema":"devlog.v1","type":"ci","at":"2026-12-01T14:31:50-05:00","branch":"docs/t12-adr-review","sha":"8d3e6f7","target":"ci","conclusion":"success","minutes":1.97,"failed_step":null,"tests_total":316,"tests_failed":0}
+{"schema":"devlog.v1","type":"ci","at":"2026-12-01T14:46:15-05:00","branch":"feat/t9-volume-metrics-docs","sha":"a8abad3","target":"ci","conclusion":"success","minutes":1.77,"failed_step":null,"tests_total":331,"tests_failed":0}

@@ -88,3 +88,15 @@
   Closing diff-reviewer BLOCK on one false note: ADR-0015 claimed a non-numeric `?minPosition=`
   waited 2 s, but `awaitPosition` already rejects it as invalid input; corrected in 8d3e6f7.
   ADR-0014, 0016 and 0019 were outside the delegated scope and stay needs-miguel.
+- T9: volume test and release metrics. `scripts/volume.ts` replicates the 4,089-event seed 245
+  times (1,001,805 events, 882,000 streams, memory): rebuild 3.34 s (≈ 300,000 events/s), boot
+  replay 10.3 s with 2.26 GB heap. Finding: the boot is over the ADR-0015 5 s revisit threshold
+  (T14, needs-miguel). Finding: ADR-0005 snapshots exist in the store (10,000-event stream: 68.8 ms
+  full fold vs 0.6 ms from a snapshot) but no handler reads or writes them (T15, needs-miguel).
+  Also: SPEC §11 says the seed is ≈ 6,500 events; it has 4,089 (seed rebuild 19 ms).
+  `scripts/kata-metrics.ts` writes metrics/kata-metrics.json and validates it and
+  katajam.impl.yaml with the contract ajv. README (EN/ES), ARCHITECTURE and RUNBOOK written.
+  RED 60d0f7b → GREEN a305a46, docs a8abad3. `make ci` OK, 331 tests. Closing diff-reviewer PASS.
+- Merge 2 (T12) re-review at the gestor's request: fresh diff-reviewer over 07d6019..d40de10
+  after the 8d3e6f7 fix: PASS. The gestor also passed on Miguel's delegation for ADR-0012, 0013,
+  0014, 0016 and 0019; that review runs next.

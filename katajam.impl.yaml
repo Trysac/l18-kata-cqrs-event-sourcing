@@ -21,7 +21,27 @@ commands:
   test: make test
   conformance: make conformance
   bench: make docker-phase
-changeScenarios: {}
+changeScenarios:
+  CS1:
+    status: done
+    branch: change/cs1
+    mergeCommit: 6a70682
+  CS2:
+    status: done
+    branch: change/cs2
+    mergeCommit: 9fefd95
+  CS3:
+    status: done
+    branch: change/cs3
+    mergeCommit: a2ab6a7
+  CS4:
+    status: done
+    branch: change/cs4
+    mergeCommit: f04f7d0
+  CS5:
+    status: done
+    branch: change/cs5
+    mergeCommit: a166938
 notes: >-
   Reads are eventual (X-Consistency: eventual, X-Projection-Position); ?minPosition= gives
   read-your-writes. bench needs Docker (odd/tasks/docker-phase.md D3).
