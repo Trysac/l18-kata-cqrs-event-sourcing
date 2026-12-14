@@ -3,6 +3,7 @@
 // integration dispatcher. Reads are eventually consistent and say so (ADR-0012).
 //   KATAJAM_TEST_MODE=true node apps/server/main.ts      (port KATAJAM_PORT, default 21800)
 import { createHash, randomBytes } from "node:crypto";
+import { Redis } from "ioredis";
 import { createChassis, MemoryIdempotencyStore, type Chassis } from "#shared/chassis.ts";
 import { coverSvg } from "#shared/cover.ts";
 import { appliedChangeScenarios } from "#shared/kata-config.ts";
@@ -13,7 +14,15 @@ import { createUseCases, type UseCases, type User } from "#application/usecases.
 import { KeyVault } from "#adapters/crypto/key-vault.ts";
 import { openPgliteEventStore } from "#adapters/pg/pg-event-store.ts";
 import { registerRest } from "#adapters/rest/rest.ts";
-import { LogDispatcher, LogNotifier } from "#adapters/notifications/dispatcher.ts";
+import {
+  LogDispatcher,
+  LogNotifier,
+  type CursorStore,
+} from "#adapters/notifications/dispatcher.ts";
+import { connectNotifier } from "#adapters/kafka/connect.ts";
+import { resetLeaderboard } from "#adapters/redis/leaderboard-projection.ts";
+import { RedisCursor } from "#adapters/redis/durable-cursor.ts";
+import type { Notifier } from "#application/ports.ts";
 import {
   CapturingTransport,
   FetchTransport,
@@ -27,6 +36,10 @@ export interface ServerOptions {
   clockFixed?: string | null;
   /** Overrides the webhook transport (tests); default: captured in test mode, fetch otherwise. */
   webhookTransport?: WebhookTransport;
+  /** E8 (ADR-0021): publish the integration feed to Kafka/Redpanda (comma-separated brokers). */
+  kafkaBrokers?: string;
+  /** E8 (ADR-0021): keep the dispatcher cursor in Redis so a restart resumes where it stopped. */
+  redisUrl?: string;
 }
 
 interface StoreHandle {
@@ -101,11 +114,32 @@ export async function createServer(
       await idempotency.pseudonymize(data.participantId, data.pseudonym);
     },
   };
-  // a fresh process starts at the head: past events were delivered by the previous one
+  const external: Notifier[] = [];
+  const closers: (() => Promise<unknown>)[] = [];
+  if (opts.kafkaBrokers) {
+    const k = await connectNotifier(opts.kafkaBrokers);
+    external.push(k.notifier);
+    closers.push(k.close);
+  }
+  let cursorStore: CursorStore | undefined;
+  let redisClient: Redis | undefined;
+  if (opts.redisUrl) {
+    const redis = new Redis(opts.redisUrl);
+    redisClient = redis;
+    // one cursor per store kind: a memory log and a PGlite log never share a position
+    cursorStore = new RedisCursor(redis, `l18:dispatch:cursor:${opts.store}`);
+    closers.push(async () => redis.quit());
+  }
+  // a fresh process starts at the head (past events were delivered by the previous one), unless a
+  // durable cursor says where the previous one stopped
+  const head = (await uc.events(0)).length;
+  // a stored cursor past the log head belongs to another (wiped or replaced) log: cap it
+  const stored = await cursorStore?.load();
   const dispatcher = new LogDispatcher(
     uc,
-    [cachePseudonymizer, new LogNotifier(), webhooks],
-    (await uc.events(0)).length,
+    [cachePseudonymizer, new LogNotifier(), webhooks, ...external],
+    stored == null ? head : Math.min(stored, head),
+    cursorStore,
   );
 
   const chassis = createChassis<User>({
@@ -123,7 +157,9 @@ export async function createServer(
       idempotency.clear();
       captured.clear();
       current = await build(await handle.clear());
-      dispatcher.rewind(0);
+      await dispatcher.rewind(0);
+      // the published seq restarts at 1: the Redis projection of the old log must not survive
+      if (redisClient) await resetLeaderboard(redisClient);
     },
     events: (after) => uc.events(after),
     fingerprint: () => uc.fingerprint(),
@@ -143,6 +179,7 @@ export async function createServer(
     keyVault: () => currentVault,
     close: async () => {
       await chassis.app.close();
+      for (const close of closers) await close();
       current.close();
       await handle.close();
     },
@@ -157,6 +194,8 @@ if (import.meta.main) {
     testMode,
     store,
     clockFixed: process.env.KATAJAM_CLOCK_FIXED ?? null,
+    kafkaBrokers: process.env.KATA_KAFKA_BROKERS,
+    redisUrl: process.env.KATA_REDIS_URL,
   });
   await server.listen(port);
   console.log(

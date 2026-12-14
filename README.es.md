@@ -147,6 +147,16 @@ tamaño pre-integrado.
 - **Un equipo nuevo en el patrón con fecha límite.** Versionar eventos, reproducir proyecciones y
   depurar lecturas eventuales son habilidades; los primeros errores quedan en el log para siempre.
 
+## Kafka y Redis (E8, ADR-0021)
+
+Opcional con `KATA_KAFKA_BROKERS` y `KATA_REDIS_URL`: cada CloudEvent publicado va también a un
+tópico de Redpanda (`katajam.events`, una partición, clave = subject); un consumidor lo pliega en
+un leaderboard de Redis (idempotente, dedupe por `seq`); el cursor del despachador vive en Redis,
+así un reinicio retoma en vez de saltar eventos. Las lecturas REST siguen en el modelo de lectura
+en proceso (ADR-0015). Verificar con contenedores reales (imágenes fijadas, se destruyen al
+terminar): `make e8-integration`. El test comprueba que el leaderboard de Redis coincide con
+`leaderboardLive` en cada jam del seed.
+
 ## Fase Docker
 
 El runtime PostgreSQL 17, Mailpit, Jaeger, la carga judging-rush y la corrida de 1 M de eventos

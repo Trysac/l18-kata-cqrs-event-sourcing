@@ -144,6 +144,15 @@ measure building it. `docs/CHANGE-SCENARIOS.md` also gives a pre-landed size est
 - **A team new to the pattern on a deadline.** Versioning events, replaying projections and
   debugging eventual reads are skills; the first mistakes live in the log forever.
 
+## Kafka and Redis (E8, ADR-0021)
+
+Opt-in with `KATA_KAFKA_BROKERS` and `KATA_REDIS_URL`: every published CloudEvent also goes to a
+Redpanda topic (`katajam.events`, one partition, key = subject); a consumer folds it into a Redis
+leaderboard (idempotent, deduped by `seq`); the dispatcher cursor is kept in Redis, so a restart
+resumes instead of skipping events. REST reads stay on the in-process read model (ADR-0015).
+Verify with real containers (pinned images, torn down after): `make e8-integration`. The test
+asserts the Redis leaderboard equals `leaderboardLive` for every seeded jam.
+
 ## Docker phase
 
 PostgreSQL 17 runtime, Mailpit, Jaeger, judging-rush load and the 1 M-event run on Postgres need
