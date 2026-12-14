@@ -129,3 +129,5 @@
   05dd245 per T10). This replaces the inline closing review recorded as debt; v1.0.0 tagged.
 
 - E8 (2026-12-14, Redpanda + Redis, ADR-0021): L18 chosen over L04, Pulsegate, L15. Review BLOCK (3 High) fixed in da3c71f (E116). Real-container proof passed after fixing a test race and stale-topic replay (E115). osv forced minimatch override 11.0.9 -> 11.0.10. Docker lock was starved by other lines; a 2 s poll waiter finally took it.
+
+- E8 post-fix review (2026-12-14): diff-reviewer over da3c71f..4f58e9c returned PASS, no Critical/High; teardown scoped to compose project l18-e8.
