@@ -34,8 +34,9 @@ export class LogDispatcher {
   }
 
   /** Moves the cursor (reset: the log starts over). */
-  rewind(to: number): void {
+  async rewind(to: number): Promise<void> {
     this.cursor = to;
+    await this.store?.save(to);
   }
 
   /**

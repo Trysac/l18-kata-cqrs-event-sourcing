@@ -40,6 +40,15 @@ export function seqOf(event: { id: string }): number {
   return Number(event.id.slice(4));
 }
 
+/** Test-mode reset: the published seq restarts at 1, so drop the whole projection. */
+export async function resetLeaderboard(redis: {
+  keys(pattern: string): Promise<string[]>;
+  del(...keys: string[]): Promise<unknown>;
+}): Promise<void> {
+  const keys = await redis.keys("l18:lb:*");
+  if (keys.length > 0) await redis.del(...keys);
+}
+
 export class LeaderboardProjection {
   private readonly kv: KeyValue;
   constructor(kv: KeyValue) {

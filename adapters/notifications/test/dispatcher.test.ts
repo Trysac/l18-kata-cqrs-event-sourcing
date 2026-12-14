@@ -38,7 +38,7 @@ describe("log dispatcher", () => {
     const d = new LogDispatcher(log, [{ notify: async (e) => void seen.push(String(e.type)) }], 1);
     await d.dispatch();
     expect(seen).toEqual(["new"]);
-    d.rewind(0);
+    await d.rewind(0);
     await d.dispatch();
     expect(seen).toEqual(["new", "old", "new"]);
   });

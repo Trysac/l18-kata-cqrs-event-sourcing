@@ -20,6 +20,7 @@ import {
   type CursorStore,
 } from "#adapters/notifications/dispatcher.ts";
 import { connectNotifier } from "#adapters/kafka/connect.ts";
+import { resetLeaderboard } from "#adapters/redis/leaderboard-projection.ts";
 import { RedisCursor } from "#adapters/redis/durable-cursor.ts";
 import type { Notifier } from "#application/ports.ts";
 import {
@@ -121,17 +122,23 @@ export async function createServer(
     closers.push(k.close);
   }
   let cursorStore: CursorStore | undefined;
+  let redisClient: Redis | undefined;
   if (opts.redisUrl) {
     const redis = new Redis(opts.redisUrl);
-    cursorStore = new RedisCursor(redis);
+    redisClient = redis;
+    // one cursor per store kind: a memory log and a PGlite log never share a position
+    cursorStore = new RedisCursor(redis, `l18:dispatch:cursor:${opts.store}`);
     closers.push(async () => redis.quit());
   }
   // a fresh process starts at the head (past events were delivered by the previous one), unless a
   // durable cursor says where the previous one stopped
+  const head = (await uc.events(0)).length;
+  // a stored cursor past the log head belongs to another (wiped or replaced) log: cap it
+  const stored = await cursorStore?.load();
   const dispatcher = new LogDispatcher(
     uc,
     [cachePseudonymizer, new LogNotifier(), webhooks, ...external],
-    (await cursorStore?.load()) ?? (await uc.events(0)).length,
+    stored == null ? head : Math.min(stored, head),
     cursorStore,
   );
 
@@ -150,7 +157,9 @@ export async function createServer(
       idempotency.clear();
       captured.clear();
       current = await build(await handle.clear());
-      dispatcher.rewind(0);
+      await dispatcher.rewind(0);
+      // the published seq restarts at 1: the Redis projection of the old log must not survive
+      if (redisClient) await resetLeaderboard(redisClient);
     },
     events: (after) => uc.events(after),
     fingerprint: () => uc.fingerprint(),

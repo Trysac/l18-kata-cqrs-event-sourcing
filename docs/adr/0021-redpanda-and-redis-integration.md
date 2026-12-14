@@ -34,6 +34,10 @@ in-memory dispatcher cursor (ADR-0012) is a known weakness.
 - Both are opt-in: `KATA_KAFKA_BROKERS` and `KATA_REDIS_URL`. Without them nothing changes, the
   contract suites and `make ci` stay Docker-free, and the in-process read model stays the source
   for REST queries (ADR-0015). Redis here is a derived, rebuildable projection, never a source of truth.
+- Cursor safety (review finding): the Redis key is per store kind (`l18:dispatch:cursor:<store>`);
+  a stored cursor past the log head is capped to the head; the test-mode reset rewinds and persists
+  the cursor and drops every `l18:lb:*` key, because the published seq restarts at 1. A topic that
+  still holds pre-reset events needs a fresh topic or consumer group (test mode only).
 - Adapters do not import each other (dependency-cruiser): the consumer takes a structural
   `EventSink`, the cursor is structurally a `CursorStore`.
 

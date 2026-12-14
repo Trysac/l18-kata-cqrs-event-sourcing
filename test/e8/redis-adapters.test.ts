@@ -6,6 +6,7 @@ import { KafkaNotifier } from "#adapters/kafka/kafka-notifier.ts";
 import { RedisCursor } from "#adapters/redis/durable-cursor.ts";
 import {
   LeaderboardProjection,
+  resetLeaderboard,
   seqOf,
   type KeyValue,
 } from "#adapters/redis/leaderboard-projection.ts";
@@ -140,6 +141,34 @@ describe("RedisCursor and the dispatcher", () => {
     await second.dispatch();
     expect(seen).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
     expect(await new RedisCursor(kv).load()).toBe(9);
+  });
+
+  it("rewind persists the cursor so a restart after a reset does not skip new events", async () => {
+    const kv = new FakeKv();
+    const cursor = new RedisCursor(kv);
+    await cursor.save(9);
+    const d = new LogDispatcher({ events: async () => [] }, [], 9, cursor);
+    await d.rewind(0);
+    expect(await cursor.load()).toBe(0);
+  });
+
+  it("resetLeaderboard drops the whole projection so a restarted seq applies again", async () => {
+    const kv = new FakeKv();
+    const p = new LeaderboardProjection(kv);
+    for (const e of feed) await p.apply(e);
+    expect(await p.applied()).toBeGreaterThan(0);
+    await resetLeaderboard({
+      keys: async () => [...kv.strings.keys(), ...kv.hashes.keys(), ...kv.sets.keys()],
+      del: async (...ks: string[]) => {
+        for (const k of ks) {
+          kv.strings.delete(k);
+          kv.hashes.delete(k);
+          kv.sets.delete(k);
+        }
+      },
+    });
+    expect(await p.applied()).toBe(0);
+    expect(await p.apply(feed[0]!)).toBe(true);
   });
 
   it("load is null before the first save", async () => {

@@ -54,7 +54,7 @@ describe.skipIf(!ON)("Redpanda + Redis (real containers)", () => {
     const slugs = rm.jams().map((j) => j.slug);
     expect(slugs.length).toBeGreaterThan(0);
     // the consumer is asynchronous: wait until the cursor (last dispatched seq) is applied
-    const head = Number(await redis.get("l18:dispatch:cursor"));
+    const head = Number(await redis.get("l18:dispatch:cursor:memory"));
     expect(head).toBeGreaterThan(100);
     const deadline = Date.now() + 60_000;
     while ((await projection.applied()) < head && Date.now() < deadline) {
@@ -69,7 +69,7 @@ describe.skipIf(!ON)("Redpanda + Redis (real containers)", () => {
   it("the dispatcher cursor is durable in Redis across clients", async () => {
     const other = new Redis(REDIS_URL);
     expect(await new RedisCursor(other).load()).toBe(
-      Number(await redis.get("l18:dispatch:cursor")),
+      Number(await redis.get("l18:dispatch:cursor:memory")),
     );
     await other.quit();
   });
