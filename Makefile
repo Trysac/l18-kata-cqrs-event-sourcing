@@ -4,7 +4,7 @@ SHELL := /bin/sh
 PNPM ?= npx -y pnpm@10.34.9
 export PNPM
 
-.PHONY: help setup doctor ci lint typecheck test mutation volume metrics conformance server viewer viewer-serve report validate-manifest docker-phase
+.PHONY: help setup doctor ci lint typecheck test mutation volume metrics conformance server viewer viewer-serve report validate-manifest docker-phase e8-integration
 
 help: ## List targets
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  %-20s %s\n", $$1, $$2}'
@@ -58,3 +58,7 @@ validate-manifest: ## Validate portfolio.yaml against the portfolio-hub schema
 
 docker-phase: ## Container tasks (needs Docker authorized by Miguel)
 	@echo "Docker phase is not authorized yet: see odd/tasks/docker-phase.md"; exit 1
+
+e8-integration: ## Redpanda + Redis integration (Docker; needs the shared Docker lock and <90 % memory), tears down
+	docker compose -f docker-compose.e8.yml up -d --wait
+	E8_INTEGRATION=1 $(PNPM) exec vitest run test/integration/redpanda-redis.test.ts; rc=$$?; docker compose -f docker-compose.e8.yml down -v; exit $$rc

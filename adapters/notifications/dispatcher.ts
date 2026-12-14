@@ -8,16 +8,24 @@ export interface PublishedLog {
   events(after: number): Promise<{ seq: number; event: Record<string, unknown> }[]>;
 }
 
+/** Durable storage of the cursor (Redis in the Docker phase, ADR-0021). */
+export interface CursorStore {
+  load(): Promise<number | null>;
+  save(seq: number): Promise<void>;
+}
+
 export class LogDispatcher {
   private readonly log: PublishedLog;
   private readonly notifiers: Notifier[];
   private running: Promise<void> = Promise.resolve();
   private cursor: number;
+  private readonly store: CursorStore | undefined;
 
-  constructor(log: PublishedLog, notifiers: Notifier[], from = 0) {
+  constructor(log: PublishedLog, notifiers: Notifier[], from = 0, store?: CursorStore) {
     this.log = log;
     this.notifiers = notifiers;
     this.cursor = from;
+    this.store = store;
   }
 
   /** Sequence number of the last event handed to every notifier. */
@@ -45,6 +53,7 @@ export class LogDispatcher {
     for (const { seq, event } of await this.log.events(this.cursor)) {
       for (const n of this.notifiers) await n.notify(event);
       this.cursor = seq;
+      await this.store?.save(seq);
     }
   }
 }

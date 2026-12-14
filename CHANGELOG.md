@@ -3,6 +3,13 @@
 All notable changes to this kata. Versions follow semver; the KataJam contract it implements is
 pinned in `kata.config.json` (`spec-v1.0.0`).
 
+## [1.1.0] — unreleased (E8)
+
+### Added
+- Redpanda publication (`KafkaNotifier`) and a Redis leaderboard projection with an idempotent
+  consumer; durable dispatcher cursor in Redis (ADR-0021, closes D5). Opt-in via
+  `KATA_KAFKA_BROKERS` and `KATA_REDIS_URL`; `make e8-integration` proves it on real containers.
+
 ## [1.0.0] — 2026-12-01 (tagged after the fresh closing review PASS, T18)
 
 ### Added

@@ -16,4 +16,4 @@ Runner: `make docker-phase`
 | D2 | Compose stack server + postgres + mailpit + jaeger | S1, S2 | user | needs-miguel (autorizar Docker; RAM estimada: 0.65 GB) | |
 | D3 | judging-rush load: command p95 < 100 ms, leaderboard_live lag p95 < 500 ms | S1, S2 | user | needs-miguel (autorizar Docker y una máquina tranquila; RAM estimada: 1 GB) | |
 | D4 | 1 M-event volume run on PostgreSQL: rebuild time, snapshot effect, and boot from a persisted snapshot plus the tail < 5 s (ADR-0020, debt from T14/T15) | S1, S2 | user | needs-miguel (autorizar Docker; RAM estimada: 1 GB) | |
-| D5 | Durable dispatcher cursor in the database (at-least-once across restarts, ADR-0012) | S1 | user | needs-miguel (autorizar Docker; RAM estimada: 0.5 GB) | |
+| D5 | Durable dispatcher cursor (at-least-once across restarts, ADR-0012) | S1 | user | done in code (Redis `RedisCursor`, ADR-0021); Docker proof pending `make e8-integration` | |
