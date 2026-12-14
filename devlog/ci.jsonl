@@ -18,3 +18,4 @@
 {"schema":"devlog.v1","type":"ci","at":"2026-12-01T14:54:06-05:00","branch":"docs/adr-review-2-and-adr-0020","sha":"ad9d7d8","target":"ci","conclusion":"success","minutes":1.85,"failed_step":null,"tests_total":331,"tests_failed":0}
 {"schema":"devlog.v1","type":"ci","at":"2026-12-01T15:10:51-05:00","branch":"feat/t10-release","sha":"05dd245","target":"ci","conclusion":"success","minutes":1.84,"failed_step":null,"tests_total":332,"tests_failed":0}
 {"schema":"devlog.v1","type":"ci","at":"2026-12-14T08:18:06-05:00","branch":"feat/e8-redpanda-redis","sha":"3fcc1fb","target":"ci","conclusion":"success","minutes":6.49,"failed_step":null,"tests_total":340,"tests_failed":0}
+{"schema":"devlog.v1","type":"ci","at":"2026-12-14T10:56:19-05:00","branch":"feat/e8-redpanda-redis","sha":"b272c8a","target":"ci","conclusion":"failure","minutes":0.16,"failed_step":"format","tests_total":340,"tests_failed":0}

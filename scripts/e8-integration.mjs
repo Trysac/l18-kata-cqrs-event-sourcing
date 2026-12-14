@@ -4,15 +4,23 @@ import { spawnSync } from "node:child_process";
 
 const compose = ["compose", "-f", "docker-compose.e8.yml"];
 const run = (cmd, args, env = {}) =>
-  spawnSync(cmd, args, { stdio: "inherit", env: { ...process.env, ...env }, shell: process.platform === "win32" });
+  spawnSync(cmd, args, {
+    stdio: "inherit",
+    env: { ...process.env, ...env },
+    shell: process.platform === "win32",
+  });
 
 run("docker", [...compose, "down", "-v"]); // fresh topic: the projection dedupes by seq
 let rc = run("docker", [...compose, "up", "-d", "--wait", "--wait-timeout", "240"]).status ?? 1;
 if (rc === 0) {
   rc =
-    run("node", ["node_modules/vitest/vitest.mjs", "run", "test/integration/redpanda-redis.test.ts"], {
-      E8_INTEGRATION: "1",
-    }).status ?? 1;
+    run(
+      "node",
+      ["node_modules/vitest/vitest.mjs", "run", "test/integration/redpanda-redis.test.ts"],
+      {
+        E8_INTEGRATION: "1",
+      },
+    ).status ?? 1;
 }
 run("docker", [...compose, "down", "-v"]);
 process.exit(rc);
