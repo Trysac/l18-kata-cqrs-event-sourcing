@@ -60,5 +60,4 @@ docker-phase: ## Container tasks (needs Docker authorized by Miguel)
 	@echo "Docker phase is not authorized yet: see odd/tasks/docker-phase.md"; exit 1
 
 e8-integration: ## Redpanda + Redis integration (Docker; needs the shared Docker lock and <90 % memory), tears down
-	docker compose -f docker-compose.e8.yml up -d --wait
-	E8_INTEGRATION=1 $(PNPM) exec vitest run test/integration/redpanda-redis.test.ts; rc=$$?; docker compose -f docker-compose.e8.yml down -v; exit $$rc
+	node scripts/e8-integration.mjs

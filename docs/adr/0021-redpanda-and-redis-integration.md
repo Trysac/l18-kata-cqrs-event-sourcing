@@ -42,6 +42,8 @@ in-memory dispatcher cursor (ADR-0012) is a known weakness.
   `EventSink`, the cursor is structurally a `CursorStore`.
 
 ## Proof
+Proven 2026-12-14 on real containers: the Redis leaderboard equals `rm.leaderboardLive(slug)` for every seeded jam and the Redis cursor equals the applied seq. The first run failed twice and taught two things: the test read the cursor before the dispatcher finished (now waits until the cursor is stable and applied equals it), and a topic that survives a previous run replays old events whose seq collides with the new run, so the script always tears down first (`scripts/e8-integration.mjs`; a fresh topic per run).
+
 `make e8-integration` starts `docker-compose.e8.yml` (pinned `redpanda:v25.1.9`, `redis:8.0.3-alpine`,
 loopback ports, memory capped), loads the KataJam seed through the real server, and asserts that
 the Redis leaderboard equals `rm.leaderboardLive(slug)` for every jam and that the cursor in

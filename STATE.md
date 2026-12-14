@@ -1,6 +1,7 @@
 # Kata CQRS + event sourcing — state
 
 Last update: 2026-12-01 (T18: fresh closing review PASS on 16e476b..11d9a11; v1.0.0 tagged)
+Phase: F6 + E8 (v1.1.0: Redpanda + Redis integration, ADR-0021, proven 2026-12-14)
 Phase: F6 — v1.0.0 released; publication, ADR-0019 and Docker phase wait on Miguel
 
 ## Waiting on Miguel
