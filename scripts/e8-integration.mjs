@@ -1,5 +1,6 @@
 // E8: run the Redpanda + Redis integration test against fresh containers and always tear down.
 // Cross-platform (make on Windows uses cmd, so no inline env vars or `$$rc`).
+import process from "node:process";
 import { spawnSync } from "node:child_process";
 
 const compose = ["compose", "-f", "docker-compose.e8.yml"];
