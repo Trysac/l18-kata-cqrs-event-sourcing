@@ -3,6 +3,12 @@
 All notable changes to this kata. Versions follow semver; the KataJam contract it implements is
 pinned in `kata.config.json` (`spec-v1.0.0`).
 
+## [1.1.1] — 2026-12-16
+
+### Fixed
+- `portfolio.yaml`: `visibility` aligned to the repo's actual GitHub visibility (public) and the
+  repo link added; the journal records the E8 post-fix review PASS.
+
 ## [1.1.0] — 2026-12-14 (E8)
 
 ### Added

@@ -13,6 +13,7 @@ period: { start: "2026-12", end: null }
 role: Architect and sole engineer
 stack: [typescript, nodejs, fastify, kysely, postgresql, pglite, vitest, hurl, vite]
 links:
+  repo: https://github.com/Trysac/l18-kata-cqrs-event-sourcing
   demo: null
   video: null # stays null until program phase F7 produces the video
   caseStudy: hub
@@ -25,8 +26,8 @@ outcomes:
   - "Replay viewer runs the real deciders in the browser in 694,877 B"
 evidence: []
 highlights: []
-# Private until Miguel decides (owner rule of 2026-11-21); a private entry carries no repo link.
-visibility: private
+# Matches the GitHub visibility (public since 2026-12-01); visibility itself is Miguel's call.
+visibility: public
 draft: true
 commercial:
   name: Kata CQRS + event sourcing
