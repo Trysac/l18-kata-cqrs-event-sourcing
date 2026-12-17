@@ -144,3 +144,9 @@
   during the D3 smoke (E120). D3 and D4 blocked with their runners in place
   (`make docker-phase ARGS="--load --volume"`). D4's boot-from-snapshot needs a codec for
   Temporal.Instant (v8.serialize and structuredClone refuse it): proposed as follow-up D6.
+- Disk incident (E120, recorded per BRIEF addendum 14:30): at 13:34 C: filled up while six
+  parallel agents built images without pruning; the Docker engine DB was corrupted and Miguel
+  approved wiping Docker data. Fix: Docker data wiped, ~63 GB free again, stack rebuilt. Disk rule
+  from now on: `df -h /c` before every build, pull or heavy test (>= 20 GB free or do not start),
+  prune own images and build cache as you go, remove built images at teardown, push finished work
+  before every new build.
