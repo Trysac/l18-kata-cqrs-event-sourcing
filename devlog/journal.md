@@ -140,3 +140,7 @@
   E117 (pg password override), E118 (RESTART IDENTITY needs the sequence owner), E119 (shared-DB
   suites in parallel). E8 images now pinned by digest; `make e8-integration` 2/2 again. ADR-0019
   stays needs-miguel (not touched).
+- Docker phase, later (2026-12-17 13:33): C: reached 0 bytes free and the Docker engine stopped
+  during the D3 smoke (E120). D3 and D4 blocked with their runners in place
+  (`make docker-phase ARGS="--load --volume"`). D4's boot-from-snapshot needs a codec for
+  Temporal.Instant (v8.serialize and structuredClone refuse it): proposed as follow-up D6.

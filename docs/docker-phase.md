@@ -81,3 +81,16 @@ JSON; an incoming `traceparent` is joined).
 ## E8 re-run with pinned digests
 
 `make e8-integration`: **2/2 passed** (42.4 s), compose project `l18-e8` torn down with volumes.
+
+## D3 and D4: blocked (E120)
+
+At 13:33 drive C: reached 0 bytes free and Docker Desktop's engine stopped during a 5-VU smoke of
+`scripts/docker-load.ts`; nothing was measured. The runners are in place:
+
+- D3: `scripts/docker-load.ts` resets and seeds the test server, sets the clock to judging, runs the
+  spec's `judging-rush` (200 VU, 5 min) and a leaderboard_live lag probe, and samples `docker stats`.
+- D4: `scripts/volume.ts --store postgres` bulk-loads the replicated 1 M-event log into PostgreSQL
+  (owner, `unnest` batches) and measures rebuild, full boot and the snapshot effect through the app
+  role. Boot from a persisted snapshot is not implemented: `Temporal.Instant` cannot be cloned by
+  `v8.serialize`/`structuredClone`, so the write index and the six projections need a codec
+  (ADR-0020); proposed as follow-up task D6.
