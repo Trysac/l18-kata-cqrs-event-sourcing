@@ -1,0 +1,99 @@
+diff --git a/apps/server/main.ts b/apps/server/main.ts
+index d56442b..717d569 100644
+--- a/apps/server/main.ts
++++ b/apps/server/main.ts
+@@ -248,6 +248,29 @@ if (import.meta.main) {
+     redisUrl: process.env.KATA_REDIS_URL,
+   });
+   const host = bindHost(process.env);
++  if (process.env.KATA_LANE_PROFILE) {
++    const { performance: perf } = await import("node:perf_hooks");
++    const { writeFileSync } = await import("node:fs");
++    let elu = perf.eventLoopUtilization();
++    const t0 = Date.now();
++    const { existsSync, rmSync } = await import("node:fs");
++    setInterval(() => {
++      if (existsSync(process.env.KATA_LANE_PROFILE + ".exit")) {
++        rmSync(process.env.KATA_LANE_PROFILE + ".exit");
++        process.exit(0);
++      }
++      if (existsSync(process.env.KATA_LANE_PROFILE + ".reset")) {
++        rmSync(process.env.KATA_LANE_PROFILE + ".reset");
++        (globalThis as any).__lane = Object.assign((globalThis as any).__lane ?? {}, { lanes: {}, store: {}, waitFor: { n: 0, ms: 0 }, elu: [] });
++      }
++      const now = perf.eventLoopUtilization();
++      const d = perf.eventLoopUtilization(now, elu);
++      elu = now;
++      const lane = ((globalThis as any).__lane ??= { lanes: {}, store: {}, waitFor: { n: 0, ms: 0 } });
++      (lane.elu ??= []).push({ t: Math.round((Date.now() - t0) / 1000), elu: Number(d.utilization.toFixed(3)) });
++      writeFileSync(process.env.KATA_LANE_PROFILE!, JSON.stringify(lane, null, 1));
++    }, 5000).unref();
++  }
+   await server.listen(port, host);
+   console.log(
+     `l18 cqrs-es server on http://${host}:${port} (store: ${store}, test mode: ${testMode})`,
+diff --git a/packages/application/src/usecases.ts b/packages/application/src/usecases.ts
+index 145d512..2645187 100644
+--- a/packages/application/src/usecases.ts
++++ b/packages/application/src/usecases.ts
+@@ -89,7 +89,22 @@ const unwiredHasher: Hasher = {
+ export function createUseCases(d: Dependencies) {
+   const { clock, ids } = d;
+   // readers only ever see current schemas (ADR-0016)
+-  const store = upcastingStore(d.vault ? personalDataStore(d.store, d.vault) : d.store, upcast);
++  const P = ((globalThis as any).__lane ??= { lanes: {}, store: {}, waitFor: { n: 0, ms: 0 } });
++  const timed = (inner: any): any =>
++    new Proxy(inner, {
++      get(t, k) {
++        const v = t[k];
++        if (typeof v !== "function" || !["readAll", "appendBatch", "headPosition", "append"].includes(String(k))) return typeof v === "function" ? v.bind(t) : v;
++        return async (...a: unknown[]) => {
++          const t0 = performance.now();
++          try { return await v.apply(t, a); } finally {
++            const e = (P.store[String(k)] ??= { n: 0, ms: 0 });
++            e.n++; e.ms += performance.now() - t0;
++          }
++        };
++      },
++    });
++  const store = upcastingStore(timed(d.vault ? personalDataStore(d.store, d.vault) : d.store), upcast);
+   // stream inspection never opens envelopes (SPEC §10)
+   const sealedStore = upcastingStore(d.store, upcast);
+   const hasher = d.hasher ?? unwiredHasher;
+@@ -101,8 +116,17 @@ export function createUseCases(d: Dependencies) {
+   let chain: Promise<unknown> = Promise.resolve();
+ 
+   /** Commands (and the lazy refresh) run one at a time against the write-side index. */
+-  function serial<T>(fn: () => Promise<T>): Promise<T> {
+-    const run = chain.then(fn, fn);
++  function serial<T>(fn: () => Promise<T>, label = "sync"): Promise<T> {
++    const q = performance.now();
++    let h = 0;
++    const wrapped = async () => {
++      h = performance.now();
++      try { return await fn(); } finally {
++        const e = (P.lanes[label] ??= { n: 0, waitMs: 0, holdMs: 0 });
++        e.n++; e.waitMs += h - q; e.holdMs += performance.now() - h;
++      }
++    };
++    const run = chain.then(wrapped, wrapped);
+     chain = run.catch(() => undefined);
+     return run;
+   }
+@@ -171,12 +195,14 @@ export function createUseCases(d: Dependencies) {
+     serial(async () => {
+       await refreshAll();
+       return fn();
+-    });
++    }, "command");
+ 
+   /** A query: due transitions applied, then the read model once it reached the head. */
+   async function query() {
+-    await serial(refreshAll);
++    await serial(refreshAll, "query");
++    const w0 = performance.now();
+     await projector.waitFor(await store.headPosition(), waitMs);
++    P.waitFor.n++; P.waitFor.ms += performance.now() - w0;
+     return projector.readModel;
+   }
+ 

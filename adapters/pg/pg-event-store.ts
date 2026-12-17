@@ -111,36 +111,39 @@ export class PgEventStore implements EventStore {
     const recordedAt = opts.recordedAt ?? nowIso();
     let stored: StoredEvent[];
     try {
-      stored = await this.db.transaction().execute(async (trx) => {
-        // check every stream before inserting: a rolled-back insert would burn sequence values
-        for (const b of batch) {
-          const actual = await versionOf(trx, b.streamId);
-          if (actual !== b.expectedVersion) {
-            throw new ConcurrencyError(b.streamId, b.expectedVersion, actual);
-          }
-        }
-        const out: StoredEvent[] = [];
-        for (const b of batch) {
-          if (b.events.length === 0) continue;
-          const rows = await trx
-            .insertInto("events")
-            .values(
-              b.events.map((e, i) => ({
-                stream_id: b.streamId,
-                stream_version: b.expectedVersion + i + 1,
-                type: e.type,
-                schema_version: e.schemaVersion ?? 1,
-                data: JSON.stringify(e.data),
-                metadata: JSON.stringify(e.metadata ?? {}),
-                recorded_at: recordedAt,
-              })),
-            )
-            .returningAll()
-            .execute();
-          out.push(...(rows as unknown as EventRow[]).map(toStored));
-        }
-        return out;
-      });
+      stored =
+        batch.length === 1 && batch[0]!.events.length > 0
+          ? await this.appendOne(batch[0]!, recordedAt)
+          : await this.db.transaction().execute(async (trx) => {
+              // check every stream before inserting: a rolled-back insert would burn sequence values
+              for (const b of batch) {
+                const actual = await versionOf(trx, b.streamId);
+                if (actual !== b.expectedVersion) {
+                  throw new ConcurrencyError(b.streamId, b.expectedVersion, actual);
+                }
+              }
+              const out: StoredEvent[] = [];
+              for (const b of batch) {
+                if (b.events.length === 0) continue;
+                const rows = await trx
+                  .insertInto("events")
+                  .values(
+                    b.events.map((e, i) => ({
+                      stream_id: b.streamId,
+                      stream_version: b.expectedVersion + i + 1,
+                      type: e.type,
+                      schema_version: e.schemaVersion ?? 1,
+                      data: JSON.stringify(e.data),
+                      metadata: JSON.stringify(e.metadata ?? {}),
+                      recorded_at: recordedAt,
+                    })),
+                  )
+                  .returningAll()
+                  .execute();
+                out.push(...(rows as unknown as EventRow[]).map(toStored));
+              }
+              return out;
+            });
     } catch (e) {
       if (isUniqueViolation(e)) {
         // a concurrent writer won between our version check and the insert
@@ -156,6 +159,39 @@ export class PgEventStore implements EventStore {
     stored.sort((a, b) => a.globalPosition - b.globalPosition);
     this.listeners.emit(stored);
     return stored;
+  }
+
+  /**
+   * One stream in one statement (ADR-0022): the version check and the insert are a single atomic
+   * INSERT ... SELECT, so a command costs one round-trip instead of BEGIN, check, insert, COMMIT.
+   * A stale expected version inserts nothing and burns no sequence value; a concurrent writer that
+   * wins in between still hits the (stream_id, stream_version) unique key.
+   */
+  private async appendOne(b: StreamAppend, recordedAt: string): Promise<StoredEvent[]> {
+    const { rows } = await sql<EventRow>`
+      with cur as (
+        select coalesce(max(stream_version), 0) as v from events where stream_id = ${b.streamId})
+      insert into events
+        (stream_id, stream_version, type, schema_version, data, metadata, recorded_at)
+      select ${b.streamId}, cur.v + e.ord, e.type, e.schema_version, e.data::jsonb,
+             e.metadata::jsonb, ${recordedAt}
+        from cur,
+             unnest(${b.events.map((e) => e.type)}::text[],
+                    ${b.events.map((e) => e.schemaVersion ?? 1)}::int[],
+                    ${b.events.map((e) => JSON.stringify(e.data))}::text[],
+                    ${b.events.map((e) => JSON.stringify(e.metadata ?? {}))}::text[])
+               with ordinality as e(type, schema_version, data, metadata, ord)
+       where cur.v = ${b.expectedVersion}
+       order by e.ord
+      returning *`.execute(this.db);
+    if (rows.length === 0) {
+      throw new ConcurrencyError(
+        b.streamId,
+        b.expectedVersion,
+        await this.streamVersion(b.streamId),
+      );
+    }
+    return rows.map(toStored);
   }
 
   async readStream(streamId: string, fromVersion = 1): Promise<StoredEvent[]> {

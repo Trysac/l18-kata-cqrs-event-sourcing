@@ -157,3 +157,12 @@
   submission (E123). Indexed it: 99 req/s, but vote p95 3.1 s and lag p95 2.5 s, still far from
   100 / 500 ms. The single serial lane every request goes through is the limit; proposed D7.
   Lesson: a realistic load run belongs before closing a read path, not in a Docker phase.
+- Lesson, rule failure (E124, 2026-12-17 15:30): I rebuilt the server image at 16 GB free, below the
+  20 GB floor. I printed `df` in the same command as the build instead of gating on it. A check
+  that is only printed is not a check: builds now run behind a test that refuses below 20 GB, and
+  the Docker vhdx size is checked too (it is not sparse; BRIEF addendum 16:55).
+- D7 (16:00-16:40): profiled before changing anything (`evidence/profile/`). The lane was ~93 %
+  busy while the CPU idled (ELU 0.3, 75 % idle samples): requests queued 2-3 times each behind
+  PostgreSQL round-trips held under the command mutex. Reads now leave the lane (ADR-0022) and a
+  single-stream append is one statement: at 50 VU, 111 -> 222 req/s, lag p95 358 -> 13 ms. Votes
+  stay single-file by ADR-0009; the vote target needs ADR-0023 (needs-miguel).

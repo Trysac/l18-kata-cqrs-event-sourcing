@@ -173,10 +173,31 @@ export function createUseCases(d: Dependencies) {
       return fn();
     });
 
-  /** A query: due transitions applied, then the read model once it reached the head. */
+  /**
+   * Reads of the write index leave the command lane (ADR-0022): every append of this process is
+   * absorbed before the lane is released, so the lane is entered only when the store head is past
+   * the index (another writer, or an append whose absorb is still pending). Returns that head.
+   */
+  async function fresh(): Promise<number> {
+    const head = await store.headPosition();
+    if (head > index.position) await serial(sync);
+    return head;
+  }
+
+  const transitionDue = (): boolean => {
+    const now = clock.now();
+    for (const jam of index.jams.values()) if (refreshDue(jam, now)) return true;
+    return false;
+  };
+
+  /**
+   * A query: due transitions applied (ADR-0010, through the lane only when one is due), then the
+   * read model once it reached the store head at call time (ADR-0012).
+   */
   async function query() {
-    await serial(refreshAll);
-    await projector.waitFor(await store.headPosition(), waitMs);
+    const head = await fresh();
+    if (transitionDue()) await serial(refreshAll);
+    await projector.waitFor(Math.max(head, index.position), waitMs);
     return projector.readModel;
   }
 
@@ -253,13 +274,13 @@ export function createUseCases(d: Dependencies) {
 
     /** Published events after a feed sequence number, for the test endpoint and the dispatcher. */
     async events(after: number): Promise<{ seq: number; event: Record<string, unknown> }[]> {
-      await serial(sync);
+      await fresh();
       return published.slice(Math.max(0, after));
     },
 
     /** Test-mode fingerprint counts (spec seed/README.md), from the write-side index. */
     async fingerprint() {
-      await serial(sync);
+      await fresh();
       const subs = [...index.submissions.values()];
       const ballots = [...index.ballots.values()];
       const rated = ballots.flatMap((b) => (b.rating ? [b.rating] : []));
@@ -314,13 +335,13 @@ export function createUseCases(d: Dependencies) {
 
     /** The user behind a token; a deleted profile no longer authenticates (CS5). */
     async findUser(id: string): Promise<User | null> {
-      await serial(sync);
+      await fresh();
       const p = index.participants.get(id);
       return p && !p.deleted ? userOf(id) : null;
     },
 
     async participant(id: string) {
-      await serial(sync);
+      await fresh();
       const p = index.participants.get(id);
       if (!p) throw notFound("participant");
       return {
@@ -660,7 +681,7 @@ export function createUseCases(d: Dependencies) {
       const slug = data.slug ?? data.jamSlug;
       if (typeof slug !== "string" || typeof event.type !== "string") return [];
       const type = event.type;
-      await serial(sync);
+      await fresh();
       return [...index.webhooks.values()]
         .filter((w) => w.jamSlug === slug && w.eventTypes.includes(type))
         .map((w) => ({ webhookId: w.webhookId, url: w.url, secret: w.secret }));
@@ -700,7 +721,7 @@ export function createUseCases(d: Dependencies) {
     /** The events of one stream, in version order (organizers only). */
     async stream(actor: User, streamId: string) {
       authorize(actor, "stream.read");
-      await serial(sync);
+      await fresh();
       const vault = d.vault;
       const events = (await sealedStore.readStream(streamId)).map((e) =>
         vault ? redactPersonal(e, vault) : e,

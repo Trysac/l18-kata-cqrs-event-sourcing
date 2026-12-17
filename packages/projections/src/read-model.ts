@@ -93,6 +93,9 @@ export function createReadModel(): ReadModel {
   // raters per submission, in first-ballot order: ratingsOf reads one submission's ballots
   // instead of scanning every ballot (a live leaderboard read was O(submissions x ballots), E123)
   const ratersOf = new Map<string, Set<string>>();
+  // active ratings per submission, kept as ballots change: a live leaderboard read counts without
+  // allocating (ADR-0022 profile)
+  const rated = new Map<string, number>();
   const audit = new Map<string, AuditEntry[]>(); // by slug
   const results = new Map<string, FinalSheet>(); // by slug
 
@@ -157,7 +160,11 @@ export function createReadModel(): ReadModel {
     if (BALLOT_TYPES.has(e.type)) {
       const d = e.data as { submissionId: string; raterId: string };
       const key = `${d.submissionId}|${d.raterId}`;
-      ballots.set(key, evolveBallot(ballots.get(key) ?? initialBallot, e as BallotEvent));
+      const before = ballots.get(key);
+      const after = evolveBallot(before ?? initialBallot, e as BallotEvent);
+      ballots.set(key, after);
+      const delta = Number(Boolean(after?.rating)) - Number(Boolean(before?.rating));
+      if (delta !== 0) rated.set(d.submissionId, (rated.get(d.submissionId) ?? 0) + delta);
       const raters = ratersOf.get(d.submissionId) ?? new Set<string>();
       ratersOf.set(d.submissionId, raters.add(d.raterId));
     }
@@ -238,7 +245,7 @@ export function createReadModel(): ReadModel {
             submissionId: s.id,
             teamId: s.teamId,
             teamName: teams.get(s.teamId)?.name ?? "",
-            ratingsCount: ratingsOf(s.id).length,
+            ratingsCount: rated.get(s.id) ?? 0,
           },
           createdAt: s.createdAt,
         }))
