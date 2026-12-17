@@ -251,6 +251,39 @@ describe("read model", () => {
     expect(rm.results("spring")).toEqual({ publishedAt: "2027-03-05T10:00:00Z", entries: [] });
   });
 
+  it("ratingsOf keeps one submission's ballots in first-vote order, withdrawn ones out (E123)", async () => {
+    const cast = (submissionId: string, raterId: string, fun: number): [string, DomainEvent] => [
+      `ballot-${raterId}-${submissionId}`,
+      {
+        type: "RatingCast",
+        data: {
+          submissionId,
+          jamSlug: "spring",
+          raterId,
+          raterRole: "participant",
+          weight: 1,
+          scores: { fun },
+          replaced: false,
+          at: AT,
+        },
+      },
+    ];
+    const store = await given([
+      ...HISTORY,
+      cast("sub_10", "usr_eve", 3),
+      cast("sub_1", "usr_fay", 1),
+      cast("sub_1", "usr_cid", 5),
+    ]);
+    const rm = createReadModel();
+    rm.apply(await store.readAll());
+    expect(rm.ratingsOf("sub_1").map((r) => [r.raterId, r.scores.fun])).toEqual([
+      ["usr_cid", 5],
+      ["usr_fay", 1],
+    ]);
+    expect(rm.ratingsOf("sub_10").map((r) => r.raterId)).toEqual(["usr_eve"]);
+    expect(rm.ratingsOf("sub_none")).toEqual([]);
+  });
+
   it("ignores events it has already applied (idempotent catch-up)", async () => {
     const store = await given();
     const rm = createReadModel();

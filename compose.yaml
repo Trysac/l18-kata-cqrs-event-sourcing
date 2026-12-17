@@ -27,7 +27,8 @@ services:
       - pgdata:/var/lib/postgresql/data
       - ./deploy/postgres/init.sql:/docker-entrypoint-initdb.d/10-databases.sql:ro
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "l18", "-d", "l18"]
+      # TCP, not the socket: the init phase runs a socket-only temporary server (E121)
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "l18", "-d", "l18"]
       interval: 2s
       timeout: 3s
       retries: 30

@@ -66,4 +66,26 @@ describe("snapshotEffect", () => {
     expect(r.tailEvents).toBe(50);
     expect(r.equal).toBe(true);
   });
+
+  it("ignores key order, as a jsonb snapshot column returns it (E122)", async () => {
+    // PostgreSQL jsonb hands objects back with their keys reordered; the state is still the same.
+    const sortKeys = (v: unknown): unknown =>
+      Array.isArray(v)
+        ? v.map(sortKeys)
+        : v && typeof v === "object"
+          ? Object.fromEntries(
+              Object.entries(v)
+                .sort(([a], [b]) => b.localeCompare(a))
+                .map(([k, x]) => [k, sortKeys(x)]),
+            )
+          : v;
+    const store = new MemoryEventStore();
+    const load = store.loadSnapshot.bind(store);
+    store.loadSnapshot = async (id) => {
+      const s = await load(id);
+      return s && { ...s, state: sortKeys(s.state) as typeof s.state };
+    };
+    const r = await snapshotEffect(store, 1_050, 100);
+    expect(r.equal).toBe(true);
+  });
 });

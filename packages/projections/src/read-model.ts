@@ -90,6 +90,9 @@ export function createReadModel(): ReadModel {
   const teams = new Map<string, TeamRow>();
   const submissions = new Map<string, Submission>();
   const ballots = new Map<string, BallotState>(); // `${submissionId}|${raterId}`
+  // raters per submission, in first-ballot order: ratingsOf reads one submission's ballots
+  // instead of scanning every ballot (a live leaderboard read was O(submissions x ballots), E123)
+  const ratersOf = new Map<string, Set<string>>();
   const audit = new Map<string, AuditEntry[]>(); // by slug
   const results = new Map<string, FinalSheet>(); // by slug
 
@@ -155,6 +158,8 @@ export function createReadModel(): ReadModel {
       const d = e.data as { submissionId: string; raterId: string };
       const key = `${d.submissionId}|${d.raterId}`;
       ballots.set(key, evolveBallot(ballots.get(key) ?? initialBallot, e as BallotEvent));
+      const raters = ratersOf.get(d.submissionId) ?? new Set<string>();
+      ratersOf.set(d.submissionId, raters.add(d.raterId));
     }
     if (e.type === "ResultsPublished")
       results.set(e.data.slug, { publishedAt: e.data.publishedAt, entries: e.data.entries });
@@ -189,11 +194,10 @@ export function createReadModel(): ReadModel {
     [...submissions.values()].filter((s) => s.jamSlug === slug);
 
   const ratingsOf = (submissionId: string) =>
-    [...ballots.entries()].flatMap(([key, b]) =>
-      key.startsWith(`${submissionId}|`) && b.rating
-        ? [{ ...b.rating, raterId: key.slice(submissionId.length + 1) }]
-        : [],
-    );
+    [...(ratersOf.get(submissionId) ?? [])].flatMap((raterId) => {
+      const rating = ballots.get(`${submissionId}|${raterId}`)?.rating;
+      return rating ? [{ ...rating, raterId }] : [];
+    });
 
   return {
     get position() {

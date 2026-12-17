@@ -1,5 +1,6 @@
 // Synthetic volume for SPEC §11: replicate the seed log into independent copies, and measure what a
 // snapshot saves when one long stream is loaded. Used by scripts/volume.ts and test/volume.
+import { isDeepStrictEqual } from "node:util";
 import { sql, type Kysely } from "kysely";
 import type { Db } from "#adapters/pg/pg-event-store.ts";
 import type { EventStore, Json, StoredEvent } from "#eventstore/event-store.ts";
@@ -116,7 +117,8 @@ export async function snapshotEffect(
     tailEvents: tail.length,
     fullFoldMs,
     snapshotFoldMs,
-    equal: JSON.stringify(full) === JSON.stringify(fromSnapshot),
+    // structural, not JSON.stringify: a jsonb snapshot comes back with its keys reordered (E122)
+    equal: isDeepStrictEqual(full, fromSnapshot),
   };
 }
 
