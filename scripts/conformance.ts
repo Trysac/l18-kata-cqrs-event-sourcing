@@ -2,6 +2,10 @@
 // event-sourced server, started in process twice: in test mode (21800) and without it (21801,
 // prod-mode check). Reports land in reports/cqrs-es/.
 //   node scripts/conformance.ts [--suite base|cs|all] [--store pglite|memory]
+// Against running servers instead (docker-phase: the compose stack on PostgreSQL):
+//   node scripts/conformance.ts --suite all --target http://127.0.0.1:21853 --prod-target http://127.0.0.1:21850
+// (or KATA_CONFORMANCE_TARGET / KATA_CONFORMANCE_PROD_TARGET). Reports then land in
+// reports/cqrs-es-target/ so they never overwrite the in-process run.
 import { spawn } from "node:child_process";
 import { cpSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -13,8 +17,15 @@ const { values } = parseArgs({
   options: {
     suite: { type: "string", default: "base" },
     store: { type: "string", default: "pglite" },
+    target: { type: "string", default: process.env.KATA_CONFORMANCE_TARGET },
+    "prod-target": { type: "string", default: process.env.KATA_CONFORMANCE_PROD_TARGET },
   },
 });
+const external = values.target !== undefined;
+if (external && values["prod-target"] === undefined) {
+  console.error("--target needs --prod-target (the same kata without test mode)");
+  process.exit(2);
+}
 const PORTS = [21800, 21801] as const;
 
 async function start(testMode: boolean, port: number) {
@@ -31,10 +42,13 @@ async function start(testMode: boolean, port: number) {
   return app.close;
 }
 
-const closeTest = await start(true, PORTS[0]);
-const closeProd = await start(false, PORTS[1]);
+const none = async () => undefined;
+const closeTest = external ? none : await start(true, PORTS[0]);
+const closeProd = external ? none : await start(false, PORTS[1]);
+const target = values.target ?? `http://127.0.0.1:${PORTS[0]}`;
+const prodTarget = values["prod-target"] ?? `http://127.0.0.1:${PORTS[1]}`;
 const spec = join(repoRoot, "contract", "katajam-spec");
-const out = join(repoRoot, "reports", "cqrs-es");
+const out = join(repoRoot, "reports", external ? "cqrs-es-target" : "cqrs-es");
 mkdirSync(out, { recursive: true });
 
 /** One run of the vendored runner; its reports are kept under reports/cqrs-es/ with a label. */
@@ -46,9 +60,9 @@ async function run(label: string, args: string[]): Promise<number> {
         join(spec, "scripts", "conformance.ts"),
         ...args,
         "--target",
-        `http://127.0.0.1:${PORTS[0]}`,
+        target,
         "--prod-target",
-        `http://127.0.0.1:${PORTS[1]}`,
+        prodTarget,
       ],
       { cwd: spec, stdio: "inherit" },
     );

@@ -20,3 +20,6 @@ devlog/ci.pending.jsonl
 .env
 .atl/
 contract/katajam-spec/.tools/
+
+# docker phase (scripts/compose-secrets.mjs)
+/deploy/secrets/

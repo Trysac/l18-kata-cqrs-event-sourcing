@@ -1,0 +1,81 @@
+# Docker phase D2 (odd/tasks/docker-phase.md): the production-like stack. Server on PostgreSQL 17
+# as an app role without UPDATE/DELETE on events, e-mail to Mailpit, request spans to Jaeger.
+# Images pinned by tag and digest (docs/docker-phase.md); ports on 127.0.0.1 only, 218xx block.
+#
+#   node scripts/compose-secrets.mjs                        # random passwords, git-ignored
+#   docker compose up -d --wait                             # server :21850, Mailpit :21851, Jaeger :21852
+#   docker compose -f compose.yaml -f compose.test.yaml up -d --wait   # + test-mode server :21853
+#   docker compose down -v
+name: l18-dp
+
+x-pg-env: &pg-env
+  KATA_PG_OWNER_URL: postgres://l18@postgres:5432/l18
+  KATA_PG_OWNER_PASSWORD_FILE: /run/secrets/pg_owner
+  KATA_PG_APP_ROLE: l18_app
+  KATA_PG_APP_PASSWORD_FILE: /run/secrets/pg_app
+
+services:
+  postgres:
+    image: postgres:17.12-trixie@sha256:2c8b5bd9fc09bfde001dd6a6f7cd19294a20be098d555b64c945a1de8a233a49
+    mem_limit: 1g
+    environment:
+      POSTGRES_USER: l18
+      POSTGRES_DB: l18
+      POSTGRES_PASSWORD_FILE: /run/secrets/pg_owner
+    secrets: [pg_owner]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./deploy/postgres/init.sql:/docker-entrypoint-initdb.d/10-databases.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "l18", "-d", "l18"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  migrate: # one-shot, as the owner: schema, app role and its grants (no TRUNCATE)
+    build: .
+    image: l18-dp-server:local
+    mem_limit: 256m
+    command: ["node", "apps/server/migrate.ts"]
+    environment: *pg-env
+    secrets: [pg_owner, pg_app]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  server:
+    image: l18-dp-server:local
+    mem_limit: 1g
+    read_only: true
+    environment:
+      STORE: postgres
+      KATA_PG_URL: postgres://l18_app@postgres:5432/l18
+      KATA_PG_PASSWORD_FILE: /run/secrets/pg_app
+      KATAJAM_PORT: "21800"
+      KATAJAM_BIND_ANY: "true"
+      KATA_SMTP_HOST: mailpit
+      KATA_SMTP_PORT: "1025"
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+      OTEL_SERVICE_NAME: l18-kata-cqrs-event-sourcing
+    secrets: [pg_app]
+    ports: ["127.0.0.1:21850:21800"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      mailpit: { condition: service_started }
+      jaeger: { condition: service_started }
+
+  mailpit:
+    image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
+    mem_limit: 128m
+    ports: ["127.0.0.1:21851:8025"]
+
+  jaeger:
+    image: jaegertracing/jaeger:2.11.0@sha256:b585df1b6299bbbd16bf7c679da30389349736e4b6bc8f4f500142a75bf26ca8
+    mem_limit: 512m
+    ports: ["127.0.0.1:21852:16686"]
+
+volumes:
+  pgdata:
+
+secrets:
+  pg_owner: { file: ./deploy/secrets/pg_owner.password }
+  pg_app: { file: ./deploy/secrets/pg_app.password }

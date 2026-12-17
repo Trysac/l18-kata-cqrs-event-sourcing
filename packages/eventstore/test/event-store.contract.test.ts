@@ -3,13 +3,17 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ConcurrencyError, type EventStore, type NewEvent } from "#eventstore/event-store.ts";
 import { MemoryEventStore } from "#eventstore/memory-event-store.ts";
 import { openPgliteEventStore } from "#adapters/pg/pg-event-store.ts";
+import { openPostgresTestStore, postgresTestConfig } from "../../../test/support/postgres.ts";
 
 const T = "2027-03-01T12:00:00.000Z";
 const ev = (type: string, data: Record<string, unknown> = {}): NewEvent => ({ type, data });
 
-const adapters: [string, () => Promise<{ store: EventStore; close: () => Promise<void> }>][] = [
+type Open = () => Promise<{ store: EventStore; close: () => Promise<void> }>;
+const adapters: [string, Open][] = [
   ["memory", async () => ({ store: new MemoryEventStore(), close: async () => {} })],
   ["pglite", () => openPgliteEventStore()],
+  // docker-phase D1: PostgreSQL 17 through the app role, when KATA_PG_TEST_URL is set
+  ...(postgresTestConfig() ? [["postgres", openPostgresTestStore] as [string, Open]] : []),
 ];
 
 describe.each(adapters)("EventStore contract (%s)", (_name, open) => {

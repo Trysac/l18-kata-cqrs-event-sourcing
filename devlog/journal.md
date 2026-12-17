@@ -131,3 +131,12 @@
 - E8 (2026-12-14, Redpanda + Redis, ADR-0021): L18 chosen over L04, Pulsegate, L15. Review BLOCK (3 High) fixed in da3c71f (E116). Real-container proof passed after fixing a test race and stale-topic replay (E115). osv forced minimatch override 11.0.9 -> 11.0.10. Docker lock was starved by other lines; a 2 s poll waiter finally took it.
 
 - E8 post-fix review (2026-12-14): diff-reviewer over da3c71f..4f58e9c returned PASS, no Critical/High; teardown scoped to compose project l18-e8.
+
+- Docker phase (2026-12-17, authorized by Miguel for the laptop): `make docker-phase` now runs
+  `scripts/docker-phase.mjs` (AUTHORIZED constant; it exited 1 before). D1: PostgreSQL 17.12 wiring
+  (`adapters/pg/postgres.ts`, `pg` 8.23.1), app role with SELECT/INSERT only; contract 31/31 and the
+  acceptance suite 59/59 + prod-mode against the compose stack. D2: `compose.yaml` with Mailpit
+  (minimal SMTP notifier, best effort) and Jaeger (OTLP/HTTP JSON request spans, no SDK). Fixes:
+  E117 (pg password override), E118 (RESTART IDENTITY needs the sequence owner), E119 (shared-DB
+  suites in parallel). E8 images now pinned by digest; `make e8-integration` 2/2 again. ADR-0019
+  stays needs-miguel (not touched).

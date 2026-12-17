@@ -71,3 +71,34 @@ describe("server", () => {
     expect((await req("GET", "/__test__/events")).statusCode).toBe(404);
   });
 });
+
+describe("docker-phase wiring", () => {
+  it("binds 0.0.0.0 only with the explicit KATAJAM_BIND_ANY opt-in", async () => {
+    const { bindHost } = await import("../main.ts");
+    expect(bindHost({})).toBe("127.0.0.1");
+    expect(bindHost({ KATAJAM_BIND_ANY: "1" })).toBe("127.0.0.1");
+    expect(bindHost({ KATAJAM_BIND_ANY: "true" })).toBe("0.0.0.0");
+  });
+
+  it("refuses STORE=postgres without a connection", async () => {
+    await expect(createServer({ testMode: true, store: "postgres" })).rejects.toThrow(
+      /KATA_PG_URL/,
+    );
+  });
+
+  it("reads a PostgreSQL connection with its password from a secret file", async () => {
+    const { mkdtempSync, writeFileSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const { join } = await import("node:path");
+    const { connectionFromEnv } = await import("#adapters/pg/postgres.ts");
+    const dir = mkdtempSync(join(tmpdir(), "l18-pg-"));
+    writeFileSync(join(dir, "pw"), "s3cret\n");
+    expect(connectionFromEnv({}, "KATA_PG")).toBeNull();
+    expect(
+      connectionFromEnv(
+        { KATA_PG_URL: "postgres://app@db:5432/l18", KATA_PG_PASSWORD_FILE: join(dir, "pw") },
+        "KATA_PG",
+      ),
+    ).toEqual({ url: "postgres://app@db:5432/l18", password: "s3cret" });
+  });
+});

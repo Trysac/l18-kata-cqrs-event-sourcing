@@ -1,5 +1,7 @@
 // Synthetic volume for SPEC §11: replicate the seed log into independent copies, and measure what a
 // snapshot saves when one long stream is loaded. Used by scripts/volume.ts and test/volume.
+import { sql, type Kysely } from "kysely";
+import type { Db } from "#adapters/pg/pg-event-store.ts";
 import type { EventStore, Json, StoredEvent } from "#eventstore/event-store.ts";
 import type { TeamEvent } from "#domain/events.ts";
 import { evolveTeam, initialTeam, type TeamState } from "#domain/team.ts";
@@ -116,4 +118,32 @@ export async function snapshotEffect(
     snapshotFoldMs,
     equal: JSON.stringify(full) === JSON.stringify(fromSnapshot),
   };
+}
+
+/**
+ * Docker phase D4: writes a replicated log into an empty PostgreSQL `events` table (owner role),
+ * keeping its global positions, in multi-row batches through `unnest`, then moves the sequence on.
+ */
+export async function bulkLoadPostgres(
+  db: Kysely<Db>,
+  events: readonly StoredEvent[],
+  batchSize = 5000,
+): Promise<{ ms: number; batches: number }> {
+  const t = performance.now();
+  let batches = 0;
+  for (let i = 0; i < events.length; i += batchSize) {
+    const b = events.slice(i, i + batchSize);
+    await sql`insert into events (global_position, stream_id, stream_version, type, schema_version, data, metadata, recorded_at)
+      select * from unnest(
+        ${b.map((e) => e.globalPosition)}::bigint[], ${b.map((e) => e.streamId)}::text[],
+        ${b.map((e) => e.streamVersion)}::int[], ${b.map((e) => e.type)}::text[],
+        ${b.map((e) => e.schemaVersion)}::int[], ${b.map((e) => JSON.stringify(e.data))}::jsonb[],
+        ${b.map((e) => JSON.stringify(e.metadata))}::jsonb[], ${b.map((e) => e.recordedAt)}::text[])`.execute(
+      db,
+    );
+    batches++;
+  }
+  await sql`select setval('events_global_position_seq', ${events.length})`.execute(db);
+  await sql.raw("analyze events").execute(db);
+  return { ms: Math.round(performance.now() - t), batches };
 }

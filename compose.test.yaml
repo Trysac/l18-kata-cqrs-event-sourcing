@@ -1,0 +1,43 @@
+# Test-mode overlay (D1, D3 and the acceptance suite on PostgreSQL). Adds a test-mode server on its
+# own database (`l18_test`, TRUNCATE granted for /__test__/reset only there) and publishes
+# PostgreSQL on 127.0.0.1:21840 for the contract tests and the volume run (database `l18_unit`).
+# Test mode inside a container needs the explicit KATAJAM_BIND_ANY opt-in; the port stays on
+# 127.0.0.1 and test mode still refuses any Host other than 127.0.0.1/localhost.
+services:
+  postgres:
+    ports: ["127.0.0.1:21840:5432"]
+
+  migrate-test:
+    image: l18-dp-server:local
+    mem_limit: 256m
+    command: ["node", "apps/server/migrate.ts"]
+    environment:
+      KATA_PG_OWNER_URL: postgres://l18@postgres:5432/l18_test
+      KATA_PG_OWNER_PASSWORD_FILE: /run/secrets/pg_owner
+      KATA_PG_APP_ROLE: l18_app
+      KATA_PG_APP_PASSWORD_FILE: /run/secrets/pg_app
+      KATA_PG_ALLOW_TRUNCATE: "true"
+    secrets: [pg_owner, pg_app]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  server-test:
+    image: l18-dp-server:local
+    mem_limit: 2g
+    read_only: true
+    environment:
+      STORE: postgres
+      KATA_PG_URL: postgres://l18_app@postgres:5432/l18_test
+      KATA_PG_PASSWORD_FILE: /run/secrets/pg_app
+      KATAJAM_PORT: "21800"
+      KATAJAM_BIND_ANY: "true"
+      KATAJAM_TEST_MODE: "true"
+      KATA_SMTP_HOST: mailpit
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+      OTEL_SERVICE_NAME: l18-kata-cqrs-event-sourcing-test
+    secrets: [pg_app]
+    ports: ["127.0.0.1:21853:21800"]
+    depends_on:
+      migrate-test: { condition: service_completed_successfully }
+      mailpit: { condition: service_started }
+      jaeger: { condition: service_started }

@@ -56,8 +56,10 @@ report: ## Regenerate docs/development-report.md from devlog/
 validate-manifest: ## Validate portfolio.yaml against the portfolio-hub schema
 	node scripts/validate-manifest.ts
 
-docker-phase: ## Container tasks (needs Docker authorized by Miguel)
-	@echo "Docker phase is not authorized yet: see odd/tasks/docker-phase.md"; exit 1
+# Docker authorized by Miguel for the development laptop on 2026-12-17 (scripts/docker-phase.mjs
+# AUTHORIZED; until then this target exited 1). ARGS="--load --volume" adds D3 and D4.
+docker-phase: ## Docker phase D1-D4 on PostgreSQL 17 (compose stack l18-dp; tears down unless ARGS=--keep)
+	node scripts/docker-phase.mjs $(ARGS)
 
 e8-integration: ## Redpanda + Redis integration (Docker; needs the shared Docker lock and <90 % memory), tears down
 	node scripts/e8-integration.mjs

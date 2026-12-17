@@ -1,0 +1,16 @@
+# Only what the Dockerfile copies matters; keep secrets, reports and tests out of the context.
+.git
+node_modules
+deploy
+reports
+coverage
+evidence
+devlog
+metrics
+docs
+.claude
+**/test
+contract/katajam-spec/.tools
+contract/katajam-spec/node_modules
+contract/katajam-spec/reports
+apps/replay-viewer
