@@ -166,3 +166,7 @@
   PostgreSQL round-trips held under the command mutex. Reads now leave the lane (ADR-0022) and a
   single-stream append is one statement: at 50 VU, 111 -> 222 req/s, lag p95 358 -> 13 ms. Votes
   stay single-file by ADR-0009; the vote target needs ADR-0023 (needs-miguel).
+- Final image a12ce0a (17:20): acceptance 59/59 + prod-mode; D3 200 VU: 166.5 req/s, lag p95
+  15.7 ms (met), vote p95 2.42 s (not met: single-file commands, ADR-0023); D4: boot replay 52.3 ->
+  20.2 s with one read pass (5 s not met, ADR-0024). Benches ran under the conformance lock with
+  their context recorded (l07 up at D3 start; host memory 91-97 %, mostly WSL page cache).

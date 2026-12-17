@@ -43,6 +43,22 @@ ran `sync` inside it, so each request queued 2-3 times.
 - The read model keeps an active-ratings count per submission, so a live leaderboard read does not
   allocate the ratings it only counts.
 
+## Measured on the compose stack (200 VU, 5 min, PostgreSQL 17, test-mode server in Docker)
+
+| run | image | throughput | errors | vote p50 / p95 / p99 | leaderboard read p95 | lag p95 (n) |
+|---|---|---|---|---|---|---|
+| D3 first run | before E123 | 28.1 req/s | 0 % | 8.31 s / 12.50 s / 18.13 s | 6.67 s | 6.76 s (10) |
+| D3 after E123 (`a69357f`) | before ADR-0022 | 98.9 req/s | 0 % | 2.41 s / 3.10 s / 3.36 s | 1.62 s | 2.55 s (29) |
+| D3 final (`a12ce0a`) | after ADR-0022 | 166.5 req/s | 0 % | 1.67 s / 2.42 s / 3.91 s | 20.7 ms | 15.7 ms (45) |
+| target | | | | p95 < 100 ms | | p95 < 500 ms |
+
+Host profile (50 VU, 60 s, `evidence/profile/`): before ADR-0022 111 req/s, vote p95 742 ms,
+leaderboard p95 371 ms, lag p95 358 ms, command hold 9.5 ms, lane ~93 % busy, CPU 75 % idle;
+after: 222 req/s, vote p95 475 ms, leaderboard p95 12 ms, lag p95 13 ms, command hold 6.3 ms, lane
+~100 % busy with commands only. Final run context (`evidence/docker-phase/d3-load.context.json`):
+l07-aforo's stack (3 containers) was up at the start, host memory 96-97 % (WSL page cache; 16 GB
+available inside WSL), run under the machine-wide conformance lock.
+
 ## Consequences
 - Same harness after the change (`after-d7-reads.*`): 222 req/s, lane entries 9 226 commands and
   104 syncs, leaderboard read p95 371 -> 12 ms, leaderboard_live lag p95 358 -> 13 ms, vote p95

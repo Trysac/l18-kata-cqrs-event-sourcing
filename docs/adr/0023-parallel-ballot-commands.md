@@ -18,6 +18,26 @@ slug uniqueness. A vote (`castRating`, `withdrawRating`, `declareConflict`) crea
 facts. It reads the jam phase, team membership and the rater's conflicts, and appends to its own
 ballot stream `ballot-<rater>-<submission>`, guarded by its expected version.
 
+## Measured on the compose stack (200 VU, 5 min, PostgreSQL 17, test-mode server in Docker)
+
+| run | image | throughput | errors | vote p50 / p95 / p99 | leaderboard read p95 | lag p95 (n) |
+|---|---|---|---|---|---|---|
+| D3 first run | before E123 | 28.1 req/s | 0 % | 8.31 s / 12.50 s / 18.13 s | 6.67 s | 6.76 s (10) |
+| D3 after E123 (`a69357f`) | before ADR-0022 | 98.9 req/s | 0 % | 2.41 s / 3.10 s / 3.36 s | 1.62 s | 2.55 s (29) |
+| D3 final (`a12ce0a`) | after ADR-0022 | 166.5 req/s | 0 % | 1.67 s / 2.42 s / 3.91 s | 20.7 ms | 15.7 ms (45) |
+| target | | | | p95 < 100 ms | | p95 < 500 ms |
+
+Host profile (50 VU, 60 s, `evidence/profile/`): before ADR-0022 111 req/s, vote p95 742 ms,
+leaderboard p95 371 ms, lag p95 358 ms, command hold 9.5 ms, lane ~93 % busy, CPU 75 % idle;
+after: 222 req/s, vote p95 475 ms, leaderboard p95 12 ms, lag p95 13 ms, command hold 6.3 ms, lane
+~100 % busy with commands only. Final run context (`evidence/docker-phase/d3-load.context.json`):
+l07-aforo's stack (3 containers) was up at the start, host memory 96-97 % (WSL page cache; 16 GB
+available inside WSL), run under the machine-wide conformance lock.
+
+Votes are 70 % of the profile and run single-file: in the final run 35 266 votes in 300 s, about
+117 per second, so each vote holds the lane about 8.5 ms in the container. With 200 closed-loop VUs
+the vote latency is the lane queue; queries and the lag already meet their budgets.
+
 ## Proposal
 - A read-write lane: commands that create or change cross-stream facts (registration, jams, teams,
   membership, submissions, webhooks, deletions, phase transitions) take it exclusively, as today;
@@ -31,6 +51,13 @@ ballot stream `ballot-<rater>-<submission>`, guarded by its expected version.
 - Absorbing appends into the index and numbering the published feed stay in global-position
   order: concurrent appends are absorbed through `sync` from the store (which orders them),
   not from each command's own result.
+
+## Cost
+- Code: a two-mode lane in `usecases.ts`, a command class per handler, absorb through `sync`
+  ordered by global position, one retry on a ballot-stream conflict: about 2-3 days with tests
+  (unit, a concurrent-votes property test on the feed numbering, contract on PostgreSQL), plus a
+  D3 rerun.
+- Risk: feed numbering and index order under concurrent appends; covered by the property test.
 
 ## Consequences if accepted
 - + Votes scale with the connection pool instead of one lane; expected to approach the D3 vote

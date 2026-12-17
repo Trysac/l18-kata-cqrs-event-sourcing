@@ -1,6 +1,6 @@
 # Kata CQRS + event sourcing — state
 
-Last update: 2026-12-17 (Docker phase: D1, D2, D3 done on PostgreSQL 17 (D3 targets not met); D4 partial; D6, D7 proposed)
+Last update: 2026-12-17 (Docker phase on final image a12ce0a: acceptance 59/59; D3 lag met, vote p95 not met (ADR-0023); D4 boot 20.2 s, not met (ADR-0024))
 Phase: F6 + E8 (v1.1.0: Redpanda + Redis integration, ADR-0021, proven 2026-12-14)
 Phase: F6 — v1.0.0 released; publication, ADR-0019 and Docker phase wait on Miguel
 
@@ -20,4 +20,4 @@ Phase: F6 — v1.0.0 released; publication, ADR-0019 and Docker phase wait on Mi
 | Block | Content | Status | Verify |
 |---|---|---|---|
 | K1 | Event store, deciders, projections, shredding, upcasting, asOf, viewer, CS1-CS5, release | done (merged 2026-12-01; v1.0.0 tagged after fresh review PASS, T18) | `make ci` |
-| DK | Docker phase (PostgreSQL 17, compose stack, load, 1 M events on Postgres) | partial (authorized 2026-12-17; D1, D2 done; D3 measured, targets not met (vote p95 3.1 s, lag p95 2.5 s); D4 partial (boot 52 s on Postgres); follow-ups D6, D7; docs/docker-phase.md) | `make docker-phase` |
+| DK | Docker phase (PostgreSQL 17, compose stack, load, 1 M events on Postgres) | partial (D1, D2 done; D3 measured: lag p95 15.7 ms met, vote p95 2.42 s not met; D4 boot 20.2 s not met; D6/D7 decisions in ADR-0023/0024, needs-miguel; docs/docker-phase.md) | `make docker-phase` |

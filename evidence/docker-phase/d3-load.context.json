@@ -1,0 +1,1 @@
+{"bench": "d3-load", "exit": 99, "before": {"at": "2026-12-17T17:04:23-05:00", "composeProjectsUp": {"": 1, "l07-aforo": 3, "l18-dp": 5}, "hostMemoryUsedPct": 95.9, "cFreeGb": 61}, "after": {"at": "2026-12-17T17:10:50-05:00", "composeProjectsUp": {"": 1, "l18-dp": 5}, "hostMemoryUsedPct": 97, "cFreeGb": 61}}

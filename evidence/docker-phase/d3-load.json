@@ -1,0 +1,72 @@
+{
+  "measuredAt": "2026-12-17T22:10:48.739Z",
+  "target": "http://127.0.0.1:21853",
+  "store": "postgres (PostgreSQL 17, compose stack l18-dp)",
+  "k6": {
+    "version": "2.3.0",
+    "exitCode": 99,
+    "schema": "katajam-load-result.v1",
+    "profile": "judging-rush",
+    "target": "http://127.0.0.1:21853",
+    "vus": 200,
+    "duration": "5m",
+    "requests": 50665,
+    "rps": 166.5,
+    "latencyMs": {
+      "p50": 1347.17,
+      "p95": 2355.41,
+      "p99": 3480.47,
+      "max": 9022.51
+    },
+    "errorRate": 0,
+    "votes": 35266,
+    "leaderboardReads": 15198,
+    "thresholdsPassed": false
+  },
+  "commandLatencyMs": {
+    "p50": 1669.34015,
+    "p95": 2417.815125,
+    "p99": 3914.5938299999984,
+    "max": 9022.5132,
+    "targetP95": 100,
+    "met": false
+  },
+  "leaderboardReadLatencyMs": {
+    "p50": 5.63335,
+    "p95": 20.693979999999996,
+    "p99": 76.39661900000137
+  },
+  "leaderboardLiveLagMs": {
+    "samples": 45,
+    "p50": 6.97,
+    "p95": 15.73,
+    "max": 33.61,
+    "targetP95": 500,
+    "met": true,
+    "probeDelaySeconds": 60
+  },
+  "fingerprintAfter": {
+    "counts": {
+      "users": 660,
+      "jams": 3,
+      "teams": 120,
+      "members": 400,
+      "submissions": 101,
+      "lateSubmissions": 12,
+      "aiDeclaredSubmissions": 29,
+      "ratings": 10531,
+      "conflicts": 0
+    },
+    "checksums": {
+      "phases": "handmade-spring-2027:running,tiny-worlds-2027:judging,winter-echoes-2027:results",
+      "ratingScoreSum": "126704"
+    }
+  },
+  "containerMemoryPeakMiB": {
+    "l18-dp-server-test-1": 438,
+    "l18-dp-server-1": 84,
+    "l18-dp-jaeger-1": 105,
+    "l18-dp-mailpit-1": 19,
+    "l18-dp-postgres-1": 120
+  }
+}

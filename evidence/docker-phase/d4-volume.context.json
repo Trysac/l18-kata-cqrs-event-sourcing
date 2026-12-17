@@ -1,0 +1,1 @@
+{"bench": "d4-volume", "exit": 0, "before": {"at": "2026-12-17T17:18:29-05:00", "composeProjectsUp": {"l18-dp": 5}, "hostMemoryUsedPct": 91.4, "cFreeGb": 61}, "after": {"at": "2026-12-17T17:20:36-05:00", "composeProjectsUp": {"l18-dp": 5}, "hostMemoryUsedPct": 77.1, "cFreeGb": 61}}

@@ -148,3 +148,25 @@ comparison:
 - The rebuild digest is not comparable across runs: the seed is loaded through a test-mode server
   that mints random ids.
 - The 1 M rows were truncated after the run to give the disk back.
+
+## Final image (`a12ce0a`: E123, ADR-0022, single boot read) — 2026-12-17
+
+Built once at 69 GB free (vhdx 12.1 GB), after the go; every timed run held the machine-wide
+conformance lock; context files in `evidence/docker-phase/`.
+
+| run | result | target |
+|---|---|---|
+| acceptance on the stack | 59/59 + prod-mode, 476 CloudEvents valid, 14/14 types, 1 webhook signature | 59/59 |
+| D3 throughput / errors | 166.5 req/s (98.9 before ADR-0022) / 0 % | |
+| D3 vote p50 / p95 / p99 | 1.67 s / 2.42 s / 3.91 s (3.10 s p95 before) | p95 < 100 ms: **not met** |
+| D3 leaderboard read p95 | 20.7 ms (1.62 s before) | |
+| D3 leaderboard_live lag p50 / p95 (45 samples) | 7.0 ms / 15.7 ms (2.55 s p95 before) | p95 < 500 ms: **met** |
+| D4 boot replay, 1 001 805 events | 20.2 s (52.3 s before) | < 5 s: **not met** |
+| D4 rebuild / bulk load | 15.0 s / 41.8 s | |
+| D4 snapshot effect | 127 ms -> 5.8 ms, equal | |
+
+- Profile behind D7: `evidence/profile/` (ADR-0022). Votes stay single-file by ADR-0009; the vote
+  target needs ADR-0023 (needs-miguel). The 5 s boot needs ADR-0024 (needs-miguel); a state
+  snapshot was measured too slow (`evidence/volume/snapshot-probe.txt`).
+- Other stacks: l07-aforo (3 containers) was up when D3 started; only l18-dp during D4. Host memory
+  91-97 % (WSL page cache; 16 GB available inside WSL); no errors, no OOM kills.

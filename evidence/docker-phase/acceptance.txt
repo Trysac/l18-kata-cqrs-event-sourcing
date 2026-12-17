@@ -1,0 +1,4 @@
+event conformance: 476 CloudEvents checked in 59 files, 0 invalid, 14/14 types observed, 1 webhook signatures verified
+Success conformance\hurl\prod-mode\01-test-endpoints-hidden.hurl (7 request(s) in 27 ms)
+conformance OK (59 scenarios + prod-mode)
+image l18-dp-server:local built from a12ce0a; target server-test :21853, prod :21850; run 2026-12-17 16:59-17:04 under the conformance lock
