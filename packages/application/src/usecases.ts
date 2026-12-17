@@ -244,7 +244,16 @@ export function createUseCases(d: Dependencies) {
   return {
     /** Starts the projector (subscription + first catch-up). */
     async start(): Promise<void> {
-      await serial(sync);
+      // one pass over the log feeds the write index and the read model (ADR-0024 option 3);
+      // the projector's own catch-up then starts at the head
+      await serial(async () => {
+        for (;;) {
+          const batch = await store.readAll(index.position, PAGE);
+          if (batch.length === 0) return;
+          absorb(batch);
+          projector.readModel.apply(batch);
+        }
+      });
       await projector.start();
     },
 

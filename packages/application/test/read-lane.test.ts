@@ -88,3 +88,27 @@ describe("read lane (ADR-0022)", () => {
     expect(await uc.getJam({}, null, "spring-jam")).toMatchObject({ phase: "running" });
   });
 });
+
+describe("boot (ADR-0024 option 3)", () => {
+  it("reads the log once to fill both the write index and the read model", async () => {
+    const store = new GatedStore();
+    const first = setup(store);
+    await first.uc.start();
+    const olga = await first.uc.demoUser({}, "organizer", "olga");
+    await first.uc.createJam({}, olga, JAM);
+    first.uc.close();
+
+    const reads: number[] = [];
+    const readAll = store.readAll.bind(store);
+    store.readAll = async (after = 0, limit?: number) => {
+      const page = await readAll(after, limit);
+      reads.push(page.length);
+      return page;
+    };
+    const { uc } = setup(store);
+    await uc.start();
+    expect(reads.filter((n) => n > 0)).toHaveLength(1);
+    expect(await uc.getJam({}, null, "spring-jam")).toMatchObject({ slug: "spring-jam" });
+    expect(await uc.findUser(olga.id)).toMatchObject({ handle: "olga" });
+  });
+});

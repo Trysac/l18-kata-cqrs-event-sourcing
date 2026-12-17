@@ -1,0 +1,5 @@
+log: 1001805 events
+write index apply: 6242 ms
+integration feed: 900130 events in 3775 ms
+write index: 250.0 MB, serialize 1173 ms, deserialize 3841 ms
+integration feed: 342.0 MB, serialize 2224 ms, deserialize 3539 ms
