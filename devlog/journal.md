@@ -150,3 +150,10 @@
   from now on: `df -h /c` before every build, pull or heavy test (>= 20 GB free or do not start),
   prune own images and build cache as you go, remove built images at teardown, push finished work
   before every new build.
+- Docker phase after the wipe (2026-12-17, 15:45): fresh stack exposed E121 (postgres healthcheck
+  over the socket). D4 measured on PostgreSQL: rebuild 24 s, boot replay 52 s (memory 11 s), so the
+  persisted snapshot (D6) is what ADR-0020 needs; E122 was a false "not equal" from jsonb key order.
+  D3's first full run collapsed at 28 req/s: the live leaderboard scanned every ballot per
+  submission (E123). Indexed it: 99 req/s, but vote p95 3.1 s and lag p95 2.5 s, still far from
+  100 / 500 ms. The single serial lane every request goes through is the limit; proposed D7.
+  Lesson: a realistic load run belongs before closing a read path, not in a Docker phase.

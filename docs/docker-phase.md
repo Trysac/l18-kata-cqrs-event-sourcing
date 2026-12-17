@@ -82,15 +82,69 @@ JSON; an incoming `traceparent` is joined).
 
 `make e8-integration`: **2/2 passed** (42.4 s), compose project `l18-e8` torn down with volumes.
 
-## D3 and D4: blocked (E120)
+## Disk incident (E120)
 
-At 13:33 drive C: reached 0 bytes free and Docker Desktop's engine stopped during a 5-VU smoke of
-`scripts/docker-load.ts`; nothing was measured. The runners are in place:
+At 13:34 drive C: filled up while six parallel agents built images without pruning; Docker's engine
+DB was corrupted and Miguel approved wiping Docker data. The stack was rebuilt from scratch after
+the wipe under the disk rule (BRIEF addenda 14:15 and 14:30): `df -h /c` before every build, pull or
+heavy run (>= 20 GB free), prune as you go, remove built images at teardown. On the fresh data dir
+the first `compose up` exposed E121 (postgres healthcheck over the socket passed during the init
+phase); the healthcheck now probes TCP.
 
-- D3: `scripts/docker-load.ts` resets and seeds the test server, sets the clock to judging, runs the
-  spec's `judging-rush` (200 VU, 5 min) and a leaderboard_live lag probe, and samples `docker stats`.
-- D4: `scripts/volume.ts --store postgres` bulk-loads the replicated 1 M-event log into PostgreSQL
-  (owner, `unnest` batches) and measures rebuild, full boot and the snapshot effect through the app
-  role. Boot from a persisted snapshot is not implemented: `Temporal.Instant` cannot be cloned by
-  `v8.serialize`/`structuredClone`, so the write index and the six projections need a codec
-  (ADR-0020); proposed as follow-up task D6.
+## D3: judging-rush load on the stack (measured, targets not met)
+
+`node scripts/docker-load.ts --out reports/docker-phase/load.json` against server-test (test mode,
+PostgreSQL 17 through the app role): reset, seed through the API (6 694 requests), clock at judging,
+then the spec's `judging-rush` with k6 2.3.0 (200 VU, 5 min, 70 % votes / 30 % leaderboard reads) and
+a leaderboard_live lag probe from minute 1. Same laptop as D4.
+
+| measure | target | first run (before E123) | after E123 (`a69357f`) |
+|---|---|---|---|
+| throughput | | 28.1 req/s | 98.9 req/s |
+| requests (5 min) / errors | | 8 661 / 0 % | 29 993 / 0 % |
+| command (vote) p50 / p95 / p99 | p95 < 100 ms | 8.3 s / 12.5 s / 18.1 s | 2.41 s / 3.10 s / 3.36 s |
+| leaderboard read p50 / p95 / p99 | | 4.3 s / 6.7 s / 10.5 s | 1.21 s / 1.62 s / 1.85 s |
+| leaderboard_live lag p50 / p95 (n) | p95 < 500 ms | 4.9 s / 6.8 s (10) | 1.27 s / 2.55 s (29) |
+| peak memory server-test / postgres | | 186 / 171 MiB | 322 / 171 MiB |
+
+- The first run exposed E123: `ratingsOf` scanned every ballot per submission, so one live
+  leaderboard read cost ~35-40 ms of CPU on any store (idle, in the container and on the host memory
+  store). With a per-submission index an idle read takes ~3-4 ms, and a 5-VU smoke on the memory
+  store went from vote p95 98 ms to 6 ms.
+- After the fix the server is still saturated at 200 closed-loop VUs: ~99 req/s means ~10 ms of
+  serialized work per request (inferred from throughput, not profiled). Every command and every
+  query runs through one `serial(refreshAll)` lane that reads the log tail from PostgreSQL, and a
+  query also waits for the projector to reach `headPosition()`. Meeting the targets needs queries off
+  the command lane (serve the read model at its checkpoint) and fewer round-trips per command: a
+  design change, proposed as follow-up D7. Not attempted here: the laptop is under the 20 GB disk
+  floor and no new image builds are allowed.
+- Smoke runs: `reports/docker-phase/load-smoke.json` (stack, 5 VU) and `load-smoke-memory.json`.
+
+## D4: 1 M events on PostgreSQL 17 (partial)
+
+`KATA_PG_TEST_URL=postgres://l18@127.0.0.1:21840/l18_unit node --max-old-space-size=8192
+scripts/volume.ts --store postgres` (bulk load as the owner, everything else through the app role),
+2026-12-17, AMD Ryzen 7 4800H, 16 vCPU, 31 GB, Node 26.15.1. Memory store on the same commit for
+comparison:
+
+| measure | PostgreSQL 17 | memory store |
+|---|---|---|
+| log | 1 001 805 events, 882 000 streams | same |
+| bulk load (201 `unnest` batches) | 85.5 s | n/a |
+| projection rebuild | 24.3 s (41 211 events/s) | 4.8 s |
+| write-side boot replay (threshold 5 s) | 52.3 s (first run 40.6 s) | 11.1 s |
+| snapshot effect, 10 000-event stream | full fold 152 ms, snapshot + tail 6.3 ms, equal | 73 ms, 0.8 ms, equal |
+| heap after boot | 2 782 MB | |
+
+- Boot replay on PostgreSQL is 10x over the ADR-0015 revisit threshold (5 s): reading the whole log
+  through the app role dominates. Boot from a persisted snapshot of the write index and the six
+  projections is what ADR-0020 asks for, and it is not implemented: `Temporal.Instant` values cannot
+  be cloned by `v8.serialize`/`structuredClone`, so that state needs a codec. That is a design task
+  (more than two RED/GREEN cycles), proposed as follow-up D6; D4's "boot from a persisted snapshot
+  plus the tail < 5 s" stays open.
+- The first Postgres run reported the snapshot as not equal: the check compared `JSON.stringify`
+  output and the `jsonb` column returns keys reordered (E122). It now compares structurally, with a
+  regression test.
+- The rebuild digest is not comparable across runs: the seed is loaded through a test-mode server
+  that mints random ids.
+- The 1 M rows were truncated after the run to give the disk back.
