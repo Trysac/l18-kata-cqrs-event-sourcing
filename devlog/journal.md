@@ -170,3 +170,8 @@
   15.7 ms (met), vote p95 2.42 s (not met: single-file commands, ADR-0023); D4: boot replay 52.3 ->
   20.2 s with one read pass (5 s not met, ADR-0024). Benches ran under the conformance lock with
   their context recorded (l07 up at D3 start; host memory 91-97 %, mostly WSL page cache).
+- Wave 2 (2026-12-21): Miguel gave the green light for ADR-0023 (parallel ballot commands) and
+  ADR-0024 (boot < 5 s at 1 M events); ADR-0019 stays his. Unclean reboot at ~16:46, about 10
+  minutes into the work and before any change was written: working tree clean at `e82d483`, no
+  l18-dp containers, volumes or images left, no locks held. Docker Desktop restarted by the
+  gestor. Resumed from the reading of the ADRs; nothing to redo.
