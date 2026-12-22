@@ -7,10 +7,11 @@
 # branch, a remote sha unknown here, nothing on stdin), the gate runs.
 zero=0000000000000000000000000000000000000000
 pushed=0
+deleted=0
 while read -r local_ref local_sha remote_ref remote_sha; do
   [ -z "$local_ref" ] && continue
   # deleting a remote ref pushes no code
-  [ "$local_sha" = "$zero" ] && continue
+  if [ "$local_sha" = "$zero" ]; then deleted=1; continue; fi
   pushed=1
   [ "$remote_sha" = "$zero" ] && exec make ci
   changed=$(git diff --name-only "$remote_sha" "$local_sha" 2>/dev/null) || exec make ci
@@ -19,6 +20,11 @@ while read -r local_ref local_sha remote_ref remote_sha; do
     exec make ci
   fi
 done
+# a push that only deletes refs carries no code either (E131: it used to fall through to the gate)
+if [ "$pushed" = 0 ] && [ "$deleted" = 1 ]; then
+  echo "pre-push: the push only deletes refs; no code to validate"
+  exit 0
+fi
 if [ "$pushed" = 1 ]; then
   echo "pre-push: the pushed commits only touch devlog/; the gate already ran for this code"
   exit 0

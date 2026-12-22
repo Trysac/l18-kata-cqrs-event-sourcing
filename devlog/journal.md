@@ -227,3 +227,6 @@
   p95 126.8 ms. The series paused after base2 so the wip branch could be pushed (my first stop
   attempt matched no process, so base2 ran to its end before the pause). The lock was then handed
   to l04 as the main session asked, and the rest ran in a second hold.
+- 2026-12-22 11:28: deleting the wip branch ran the gate through the pre-push hook, outside the
+  FIFO lock and without the pinned Node (E131); a malformed hook test ran it once more. Each run
+  lasted under a minute. The hook now exits 0 for a push that only deletes refs.
