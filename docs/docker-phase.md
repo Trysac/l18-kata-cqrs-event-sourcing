@@ -265,3 +265,57 @@ The before/after and mixed-stack 60 s runs are in ADR-0025 and `evidence/wave3/b
 noise on the shared laptop is up to 1.5x. The stacks with the Alpine postgres averaged 1 464 req/s,
 against 1 892 for those with the Debian postgres (4 runs each); the Alpine server image costs
 nothing measurable.
+
+### D3 amendment 2: the 5 min slowdown (2026-12-22)
+
+The 60 s versus 5 min gap was traced with a CPU profile and heap snapshots of a 5 min host run of
+the old code (`evidence/d3-amendment-2/`):
+- The live heap grew with the log: 164 MB at minute 1, 502 MB at minute 4, and 964 MB after a GC
+  at the end of the run.
+- Per event the old code kept about five objects and six strings: a prebuilt CloudEvent for every
+  published event (id, source, type, subject, time and a data object, each from a fresh string)
+  and an audit-timeline row object.
+- The profile's GC share (2 % then 21 %) is not used as a figure: the heap snapshot at minute 1
+  left heap tracking on for the rest of the run. `--trace-gc` without the inspector is the
+  measure.
+
+Fix:
+- The integration feed keeps the log position of every published event in a typed column. It
+  keeps the CloudEvents built only for the last `FEED_WINDOW` (10 000) seqs, which is where the
+  dispatcher reads, and rebuilds older ones from the log with the same seq, id and content.
+- The audit timeline is stored as typed columns with interned strings.
+- Tests: `packages/application/test/feed-window.test.ts` and the audit column test in
+  `packages/projections/test/read-model.test.ts`.
+
+Host server, 200 VU x 5 min, PostgreSQL 17 Alpine container, k6 on the host. Each run was alone
+under the FIFO lock with no build running, on a machine with no other bench:
+
+| run | code | req/s | vote p50 / p95 / p99 ms | lag p95 ms (n) | GC pauses (scavenge + mark-compact) | live heap after the last GC | zone start/end |
+|---|---|---|---|---|---|---|---|
+| fix1 (10:19) | windowed feed | 4 886.4 | 45.9 / 64.2 / 82.8 | 24.1 (215) | 6.7 + 0.3 s, max 8 ms | 48.8 MB | 91 / 90 C |
+| base2 (10:25) | old | 4 857.9 | 46.0 / 64.6 / 82.1 | 25.6 (215) | 8.6 + 0.4 s, max 37 ms | 964.2 MB | 91 / 89 C |
+| fix2 (10:56) | windowed feed | 4 830.9 | 46.1 / 64.5 / 97.0 | 24.6 (215) | 6.8 + 0.2 s, max 8 ms | 51.9 MB | 84 / 90 C |
+| base1 (07:14, earlier session) | old | 4 417.8 | 48.5 / 79.9 / 106.0 | 36.6 (211) | | | not read |
+
+What this shows:
+- **The host does not slow down over 5 min on a quiet machine**, with the old code or the new: the
+  vote p95 stays at 64-80 ms, and the target (< 100 ms) is met.
+- The earlier 59 -> 194 ms ran while other agents' benches and builds shared the laptop.
+  Contention, not the code, caused that slowdown.
+- At 82-91 C the thermal zone did not stop the target being met. The earlier runs have no
+  temperature reading, so throttling cannot be ruled in or out as a share of their slowdown.
+- The fix does not change throughput or latency at 5 min. It cuts the live heap from 964 MB to
+  49-52 MB, GC pauses from 9.0 to 7.0 s, and the longest pause from 37 to 8 ms. It is kept
+  because:
+  - the old heap grew by about 1 GB per million events, against a 1 072 MB V8 limit in the
+    container;
+  - D4 recorded 2.4 GB after a 1 M-event boot.
+
+D3 in the container on the Alpine stack with the fix: 200 VU x 5 min, quiet machine, zone 87 -> 85 C.
+- Throughput: 2 319.3 req/s with 0 % errors (698 870 requests).
+- Vote p50 / p95 / p99: 87.8 / 126.8 / 154.6 ms. Leaderboard p95: 95.1 ms.
+- leaderboard_live lag p50 / p95: 62.0 / 100.8 ms (134 samples).
+- server-test peak: 190 MiB. Before the fix it was 457 MiB (wave 2) and 370 MiB (wave 3).
+
+The vote p95 is still above 100 ms in the container. The remaining gap is the one the first
+amendment measured: the Docker Desktop port forward (~20 ms) and Node in the WSL VM.

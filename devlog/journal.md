@@ -221,3 +221,9 @@
   the A/B session waited in the FIFO queue, before it took the lock or stashed anything. After the
   restart: git fsck clean, typecheck clean, 285/285 unit tests; the l18-dp containers had died
   (exit 255).
+- 2026-12-22, D3 amendment 2 (10:18-11:07, two FIFO holds): fix1, base2 and fix2 on the host
+  were equal at 4 831-4 886 req/s with vote p95 64 ms. The live heap after the last GC was
+  49-52 MB with the fix against 964 MB with the old code. Container D3 with the fix: 2 319 req/s,
+  p95 126.8 ms. The series paused after base2 so the wip branch could be pushed (my first stop
+  attempt matched no process, so base2 ran to its end before the pause). The lock was then handed
+  to l04 as the main session asked, and the rest ran in a second hold.
