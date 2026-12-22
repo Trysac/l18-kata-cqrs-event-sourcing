@@ -180,3 +180,10 @@
   containers restarted at the same time, so the Docker engine itself restarted (RAM pressure on
   the laptop, BRIEF addendum 17:15). Restarted the service (named volume kept), reran the probe.
   Not counted as a fix round. Conformance lock now honours the `as-conformance.next` queue file.
+- Wave 2, ADR-0024 (20:20): split the 1 M-event boot first. Reading the log through the driver
+  alone takes 6.8-9.8 s, so no replay can reach 5 s; a CPU profile put 15.8 % in `isoSecond`
+  (Temporal parsing every stored instant). Two cheap changes kept: prefetching 5 000-event pages
+  (19.3 -> 16.1 s) and a fast path for canonical UTC strings (-> 12.7-13.7 s). Option 3 accepted:
+  the target is recorded, not gated; option 2 waits for a second node. A token-verify cache was
+  measured and reverted (no gain at 200 VU). ADR-0023 pushed as 3d8791c (host 200 VU vote p95
+  7.0 s -> 61-92 ms).

@@ -89,7 +89,29 @@ describe("read lane (ADR-0022)", () => {
   });
 });
 
-describe("boot (ADR-0024 option 3)", () => {
+describe("boot (ADR-0024)", () => {
+  it("folds a log of several boot pages, prefetching the next page, like a live process", async () => {
+    const store = new GatedStore();
+    const first = setup(store);
+    await first.uc.start();
+    const olga = await first.uc.demoUser({}, "organizer", "olga");
+    await first.uc.createJam({}, olga, JAM);
+    for (let i = 0; i < 11_000; i++) await first.uc.demoUser({}, "participant", `p${i}`);
+    const pages: number[] = [];
+    const readAll = store.readAll.bind(store);
+    store.readAll = async (after = 0, limit?: number) => {
+      const page = await readAll(after, limit);
+      pages.push(page.length);
+      return page;
+    };
+    const { uc } = setup(store);
+    await uc.start();
+    expect(pages.slice(0, 3)).toEqual([5000, 5000, 1002]);
+    expect(await uc.fingerprint()).toEqual(await first.uc.fingerprint());
+    expect(await uc.events(0)).toEqual(await first.uc.events(0));
+    expect(await uc.getJam({}, null, "spring-jam")).toMatchObject({ slug: "spring-jam" });
+  });
+
   it("reads the log once to fill both the write index and the read model", async () => {
     const store = new GatedStore();
     const first = setup(store);

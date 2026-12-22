@@ -88,6 +88,8 @@ const EVENT_TYPE = /^dev\.katajam\.[a-z]+\.[A-Za-z]+\.v1$/;
 const TEAMS_OPEN: readonly Phase[] = ["registration", "running"];
 const MIN_POSITION_WAIT_MS = 2_000;
 const PAGE = 1000;
+/** Page of the boot read (ADR-0024). */
+const BOOT_PAGE = 5000;
 /** A ballot command that loses its stream's race is decided again, at most this many times. */
 export const BALLOT_ATTEMPTS = 3;
 /** Most ballot appends per group commit (one statement). */
@@ -368,12 +370,20 @@ export function createUseCases(d: Dependencies) {
     async start(): Promise<void> {
       // one pass over the log feeds the write index and the read model (ADR-0024 option 3);
       // the projector's own catch-up then starts at the head
+      // the next page is requested before the current one is folded, so reading the log
+      // (PostgreSQL, the driver's row parsing) overlaps folding it (ADR-0024)
       await lane.alone(async () => {
+        let next = store.readAll(index.position, BOOT_PAGE);
         for (;;) {
-          const batch = await store.readAll(index.position, PAGE);
+          const batch = await next;
+          const more = batch.length === BOOT_PAGE;
+          if (more) {
+            next = store.readAll(batch[batch.length - 1]!.globalPosition, BOOT_PAGE);
+            next.catch(() => undefined); // awaited next turn; not unhandled if a fold throws first
+          }
           absorb(batch);
           projector.readModel.apply(batch);
-          if (batch.length < PAGE) return;
+          if (!more) return;
         }
       });
       await projector.start();

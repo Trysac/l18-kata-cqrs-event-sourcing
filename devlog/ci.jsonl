@@ -32,3 +32,4 @@
 {"schema":"devlog.v1","type":"ci","at":"2026-12-17T16:21:52-05:00","branch":"main","sha":"dff9ce7","target":"ci","conclusion":"failure","minutes":0.05,"failed_step":"format","tests_total":344,"tests_failed":0}
 {"schema":"devlog.v1","type":"ci","at":"2026-12-17T16:34:46-05:00","branch":"main","sha":"a12ce0a","target":"ci","conclusion":"success","minutes":2.23,"failed_step":null,"tests_total":348,"tests_failed":0}
 {"schema":"devlog.v1","type":"ci","at":"2026-12-17T17:27:24-05:00","branch":"main","sha":"5a18b3f","target":"ci","conclusion":"success","minutes":3.73,"failed_step":null,"tests_total":348,"tests_failed":0}
+{"schema":"devlog.v1","type":"ci","at":"2026-12-21T20:17:56-05:00","branch":"main","sha":"3d8791c","target":"ci","conclusion":"success","minutes":3.27,"failed_step":null,"tests_total":383,"tests_failed":0}

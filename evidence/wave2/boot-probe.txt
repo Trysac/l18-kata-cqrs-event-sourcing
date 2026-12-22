@@ -1,0 +1,11 @@
+# scripts/boot-probe.ts on PostgreSQL 17 (compose, 127.0.0.1:21840), 1 001 805 events, Node 26.15.1, host laptop, 2026-12-21, every run under the conformance lock
+# page = page of the probe's own read-only passes; readMs = driver only, readDecoratedMs = through the upcasting and personal-data decorators, bootMs = createUseCases(...).start()
+## before: 3d8791c boot path (1 000-event pages, read then fold) (19:57)
+{"run":1,"page":1000,"readMs":8824,"readDecoratedMs":7252,"bootMs":19259,"heapMb":2251}
+{"run":2,"page":1000,"readMs":6949,"readDecoratedMs":7088,"bootMs":19322,"heapMb":2479}
+## pipelined: 5 000-event pages, next page requested before folding (19:57)
+{"run":1,"page":1000,"readMs":6829,"readDecoratedMs":6767,"bootMs":16182,"heapMb":1533}
+{"run":2,"page":1000,"readMs":6763,"readDecoratedMs":7446,"bootMs":16112,"heapMb":3333}
+## after: pipelined + isoSecond fast path (20:13)
+{"run":1,"page":1000,"readMs":9752,"readDecoratedMs":12158,"bootMs":13746,"heapMb":1690}
+{"run":2,"page":1000,"readMs":7753,"readDecoratedMs":7721,"bootMs":12742,"heapMb":3873}

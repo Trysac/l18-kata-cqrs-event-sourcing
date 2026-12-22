@@ -1,73 +1,68 @@
-# ADR-0024: Boot under 5 s at 1 M events needs a persisted read side, not a state snapshot (proposal)
+# ADR-0024: Boot at 1 M events stays an in-memory replay; the 5 s target is recorded, not gated
 
-- Status: proposed · needs-miguel (revisits accepted ADR-0015 and the boot mechanism of ADR-0020)
-- Date: 2026-12-17
-- Deciders: Miguel; proposed by the L18 principal engineer (agent) as docker-phase D6
+- Status: accepted (2026-12-21, green light from Miguel for wave-2 backlog item 4) · amends ADR-0020 (boot mechanism and the 5 s gate) and ADR-0015 (revisit trigger)
+- Date: 2026-12-17 (proposal, needs-miguel), 2026-12-21 (decision, measured improvements)
+- Deciders: Miguel (accepted); measured by the L18 principal engineer (agent) as docker-phase D6
 
 ## Context
-ADR-0020 set the 5 s boot target on the durable store and chose the mechanism: boot loads a
-persisted snapshot of the in-memory state (write index, integration feed, six projections and
-their position) and replays the tail. D4 measured boot replay on PostgreSQL 17 at 1 001 805 events:
-52.3 s (memory store 11.1 s). D6 was to build that snapshot. Before building it, the snapshot was
-measured (`scripts/snapshot-probe.ts`, `evidence/volume/snapshot-probe.txt`, v8 serialization
-of the state built from the same replicated log, as plain JSON like PostgreSQL returns it):
+ADR-0020 set a 5 s boot target on the durable store and chose its mechanism: load a persisted
+snapshot of the in-memory state (write index, integration feed, six projections) and replay the
+tail. D4 (2026-12-17) measured the boot replay on PostgreSQL 17 at 1 001 805 events: 52.3 s, then
+20.2 s once boot read the log once (final image `a12ce0a`). Before building the snapshot it was
+measured (`scripts/snapshot-probe.ts`, `evidence/volume/snapshot-probe.txt`): a v8 snapshot of the
+write index is 250 MB and takes 3.8 s to deserialize, the feed 342 MB and 3.5 s; 7.3 s before the
+read model and before moving 600 MB+ out of PostgreSQL.
 
-| part | v8 size | serialize | deserialize | rebuilt from events instead |
-|---|---|---|---|---|
-| write index | 250 MB | 1.2 s | 3.8 s | 6.2 s |
-| integration feed (900 130 events) | 342 MB | 2.2 s | 3.5 s | 3.8 s |
-| six projections | not measured (closure-held state; exporting it is part of the work) | | | 4.8 s (rebuild, memory store) |
-
-The index and the feed alone take 7.3 s to deserialize, before the read model and before moving
-about 600 MB or more out of PostgreSQL. A state snapshot cannot meet 5 s at this volume, and it
-saves little over rebuilding from events. (`Temporal.Instant` is not the obstacle on PostgreSQL:
-the events come back as JSON strings; only the memory store keeps the deciders' Instant objects.)
-
-Boot replay on PostgreSQL is dominated by reading the log, which boot does twice (the index `sync`
-and the projector catch-up each read every event).
+Wave 2 split the boot itself (`scripts/boot-probe.ts`, `evidence/wave2/boot-probe.txt`, every run
+under the conformance lock): **reading the 1 M events through the driver alone takes 6.8-9.8 s**
+(no fold), and a CPU profile of the boot put 15.8 % of the samples in `isoSecond` (Temporal
+parsing every stored instant), 13.9 % in the driver's row parsing and 10.3 % in GC.
 
 ## Options
-1. Build the ADR-0020 snapshot anyway: estimated 10 s or more at 1 M events, plus a 600 MB+
-   snapshot to write and store; misses the target.
-2. Persisted read side (the ADR-0015 revisit path): projections in tables with their checkpoints,
-   the write-side facts the deciders need (handles, slugs, team names, memberships, stream
-   versions) in tables or constraints, and the feed `seq` as a column. Boot replays only the tail;
-   reads become queries. Meets the target by design; it replaces the in-memory read model (ADR-0015)
-   and the write index (ADR-0009) and is the largest change in the repo.
-3. Keep the in-memory design and record the 5 s boot target as not met at 1 M events (boot is
-   linear in the log); read the log once at boot instead of twice as an in-ADR improvement
-   (estimated about half of the 52 s, not measured).
+1. Build the ADR-0020 state snapshot: 7.3 s of deserialization alone, plus the read model and the
+   transfer; misses the target. About 2 days.
+2. Persisted read side: projections in tables with checkpoints, the write-side facts (handles,
+   slugs, team names, memberships, stream versions) in tables or constraints, the feed `seq` as a
+   column; boot replays only the tail, reads become queries. Meets 5 s by design. Replaces ADR-0015
+   and the write index of ADR-0009/ADR-0023, reworks every query, the CLI and the viewer fold path:
+   about 1-2 weeks, the largest change in the repo, and it trades the measured read path
+   (leaderboard p95 tens of ms from memory) for database queries.
+3. **Keep the in-memory replay, make it cheaper, record the 5 s target at 1 M events as
+   information, not as a gate** (chosen). Any design that replays the log at boot is bounded below
+   by the read alone (6.8-9.8 s), so no tuning of the fold can reach 5 s; only option 2 can.
 
-## Cost
-- Option 1: export/import for the index, the feed and the closure-held read model, a chunked
-  `bytea` snapshot table, boot path and tests: about 2 days; estimated boot 10 s or more.
-- Option 2: read tables and checkpoints for six projections, write-side facts as tables or
-  constraints, feed `seq` column, migration, rework of every query and of the CLI/viewer fold
-  path: about 1-2 weeks; boot O(tail).
-- Option 3: done (single read pass, 52.3 -> 20.2 s); cost of accepting it is the ADR amendment.
+## Decision
+- Option 3. The boot replays the log into the write index, the feed and the read model in one
+  pass (as since `a12ce0a`), and now:
+  - requests the next 5 000-event page before folding the current one, so PostgreSQL and the
+    driver's parsing overlap the fold;
+  - `isoSecond` cuts the fraction of canonical UTC strings (what the log stores) instead of parsing
+    them with Temporal; any other input (offsets, leap second, out-of-range fields) still goes
+    through Temporal, so results and errors are Temporal's (property test on 2 000 instants plus
+    edge cases, `packages/domain/test/time.test.ts`).
+- ADR-0020 is amended: the 5 s boot at 1 M events is measured and recorded in every D4 run, not a
+  gate, and the snapshot mechanism is dropped (measured too slow to reach its own target).
+- ADR-0015 is amended: the revisit trigger is no longer "boot replay > 5 s"; it is a second server
+  node, or a stated restart-time requirement for logs of this size. Then option 2.
 
-## Recommendation
-Option 3 now (it stays inside the accepted ADRs), option 2 only if a second node or a durable
-restart at this volume becomes a requirement. Either way ADR-0020's boot mechanism should be
-amended, because its snapshot cannot reach its own target.
+## Measured (`scripts/boot-probe.ts`, 1 001 805 events, PostgreSQL 17 on the compose stack, host)
 
-## Done meanwhile (inside the accepted ADRs)
-- Boot reads the log once: `start()` feeds the write index and the read model from the same pages,
-  and the projector's catch-up starts at the head (`read-lane.test.ts`, "reads the log once").
-  Measured in the D4 rerun on the final image (`evidence/docker-phase/d4-volume-postgres.json`).
+| boot path | run 1 | run 2 |
+|---|---|---|
+| before: 1 000-event pages, read then fold (`3d8791c`) | 19 259 ms | 19 322 ms |
+| + 5 000-event pages, next page prefetched | 16 182 ms | 16 112 ms |
+| + `isoSecond` fast path (this ADR) | 13 746 ms | 12 742 ms |
+| reading the log only (driver, no fold), same sessions | 6 763-9 752 ms | |
+| target | < 5 000 ms (recorded, not gated) | |
 
-| D4, 1 001 805 events, PostgreSQL 17 | before (`a69357f`) | after (`a12ce0a`) | target |
-|---|---|---|---|
-| boot replay | 52.3 s (first run 40.6 s) | 20.2 s | < 5 s |
-| projection rebuild | 24.3 s | 15.0 s | |
-| bulk load | 85.5 s | 41.8 s | |
-| snapshot effect, 10 000-event stream | 152 ms -> 6.3 ms, equal | 127 ms -> 5.8 ms, equal | |
-| heap after boot | 2 782 MB | 2 237 MB | |
+The D4 rerun on the final image (`scripts/volume.ts --store postgres`, the figure ADR-0020 tracks)
+is in `docs/docker-phase.md`, wave 2 section.
 
-  Run context: only l18-dp up, host memory 91 % at start, under the conformance lock
-  (`d4-volume.context.json`). Rebuild and bulk load moved between runs without code changes on
-  that path, so about +/- 40 % run-to-run variance applies to those two; the boot change is larger.
-
-## Decision needed
-Miguel: choose 2 (and supersede ADR-0015 and the ADR-0020 mechanism) or 3 (amend ADR-0020's
-target to "recorded, not gated" at 1 M events).
+## Consequences
+- + Boot about a third faster at 1 M events with two small, tested changes; the read path, the
+  single fold function (server, CLI, `asOf`, viewer) and ADR-0023's lane are unchanged.
+- + `isoSecond` is cheaper everywhere (responses, feed), not only at boot.
+- - Boot stays linear in the log: about 13 s at 1 M events on this laptop, more on a slower disk or
+  a remote database. A restart is that long a readiness gap.
+- - Option 2 remains the path if a second node or a restart-time requirement appears; the cost
+  estimate above stands.

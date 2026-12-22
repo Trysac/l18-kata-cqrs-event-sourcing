@@ -1,6 +1,6 @@
 # ADR-0020: Boot threshold on the durable store; snapshots are a store capability (amends ADR-0005, ADR-0015)
 
-- Status: accepted · confirmed (revisado por agente por delegación de Miguel 2026-12-01)
+- Status: accepted · confirmed (revisado por agente por delegación de Miguel 2026-12-01) · amended by ADR-0024 (2026-12-21: the 5 s boot at 1 M events is recorded, not gated; the persisted state snapshot is dropped, measured too slow to reach it)
 - Date: 2026-12-01
 - Amends: ADR-0015 (revisit trigger), ADR-0005 (scope)
 - Found by: T9 volume test (`evidence/volume/volume.json`); resolves T14 and T15
