@@ -10,6 +10,7 @@ export function upcastingStore(
   return {
     append: async (...a) => up(await inner.append(...a)),
     appendBatch: async (...a) => up(await inner.appendBatch(...a)),
+    appendEach: async (a) => (await inner.appendEach(a)).map((r) => (Array.isArray(r) ? up(r) : r)),
     readStream: async (...a) => up(await inner.readStream(...a)),
     readAll: async (...a) => up(await inner.readAll(...a)),
     streamVersion: (id) => inner.streamVersion(id),

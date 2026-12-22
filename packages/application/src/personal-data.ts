@@ -65,6 +65,10 @@ export function personalDataStore(inner: EventStore, vault: PersonalDataVault): 
           opts,
         ),
       ),
+    appendEach: async (appends) =>
+      (await inner.appendEach(appends.map((a) => ({ ...a, events: a.events.map(seal) })))).map(
+        (r) => (Array.isArray(r) ? out(r) : r),
+      ),
     readStream: async (...a) => out(await inner.readStream(...a)),
     readAll: async (...a) => out(await inner.readAll(...a)),
     streamVersion: (id) => inner.streamVersion(id),

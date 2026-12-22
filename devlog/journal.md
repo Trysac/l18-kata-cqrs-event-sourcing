@@ -175,3 +175,8 @@
   minutes into the work and before any change was written: working tree clean at `e82d483`, no
   l18-dp containers, volumes or images left, no locks held. Docker Desktop restarted by the
   gestor. Resumed from the reading of the ADRs; nothing to redo.
+- Wave 2, 19:46: the boot probe found PostgreSQL down. `l18-dp-postgres-1` had exited with 255
+  at 18:56 with no shutdown line in its log and `OOMKilled: false`; every other stack's
+  containers restarted at the same time, so the Docker engine itself restarted (RAM pressure on
+  the laptop, BRIEF addendum 17:15). Restarted the service (named volume kept), reran the probe.
+  Not counted as a fix round. Conformance lock now honours the `as-conformance.next` queue file.

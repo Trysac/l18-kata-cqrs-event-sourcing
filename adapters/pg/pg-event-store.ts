@@ -9,7 +9,9 @@ import {
   Listeners,
   nowIso,
   type AppendOptions,
+  type AppendOutcome,
   type EventStore,
+  type IndependentAppend,
   type Json,
   type NewEvent,
   type Snapshot,
@@ -159,6 +161,90 @@ export class PgEventStore implements EventStore {
     stored.sort((a, b) => a.globalPosition - b.globalPosition);
     this.listeners.emit(stored);
     return stored;
+  }
+
+  /**
+   * Group commit (ADR-0023): every append of the group in one INSERT ... SELECT that reads each
+   * stream's version and inserts only the appends whose expected version still holds, so the
+   * group commits once and its positions are numbered in array order. A stale append inserts
+   * nothing and burns no sequence value. If a writer outside this process wins a race in between
+   * (unique key), the group falls back to one append at a time, each with its own outcome.
+   */
+  async appendEach(appends: IndependentAppend[]): Promise<AppendOutcome[]> {
+    checkBatch(appends);
+    if (appends.length === 0) return [];
+    const rows = appends.flatMap((a, item) =>
+      a.events.map((e, i) => ({ a, item, e, ord: i + 1, at: a.recordedAt ?? nowIso() })),
+    );
+    let inserted: StoredEvent[];
+    try {
+      const r = await sql<EventRow>`
+        with input as (
+          select * from unnest(${rows.map((r) => r.a.streamId)}::text[],
+                               ${rows.map((r) => r.a.expectedVersion)}::int[],
+                               ${rows.map((r) => r.item)}::int[],
+                               ${rows.map((r) => r.e.type)}::text[],
+                               ${rows.map((r) => r.e.schemaVersion ?? 1)}::int[],
+                               ${rows.map((r) => JSON.stringify(r.e.data))}::text[],
+                               ${rows.map((r) => JSON.stringify(r.e.metadata ?? {}))}::text[],
+                               ${rows.map((r) => r.at)}::text[],
+                               ${rows.map((r) => r.ord)}::int[])
+            as i(stream_id, expected, item, type, schema_version, data, metadata, recorded_at, ord)),
+        cur as (
+          select s.stream_id,
+                 coalesce((select max(e.stream_version) from events e
+                            where e.stream_id = s.stream_id), 0) as v
+            from (select distinct stream_id from input) s)
+        insert into events
+          (stream_id, stream_version, type, schema_version, data, metadata, recorded_at)
+        select i.stream_id, cur.v + i.ord, i.type, i.schema_version, i.data::jsonb,
+               i.metadata::jsonb, i.recorded_at
+          from input i join cur on cur.stream_id = i.stream_id
+         where cur.v = i.expected
+         order by i.item, i.ord
+        returning *`.execute(this.db);
+      inserted = r.rows.map(toStored);
+    } catch (e) {
+      if (!isUniqueViolation(e)) throw e;
+      return this.appendOneByOne(appends);
+    }
+    inserted.sort((a, b) => a.globalPosition - b.globalPosition);
+    const byStream = new Map<string, StoredEvent[]>();
+    for (const s of inserted) byStream.set(s.streamId, [...(byStream.get(s.streamId) ?? []), s]);
+    // an append without rows was stale, or had no events; one query settles those
+    const unsettled = appends.filter((a) => !byStream.has(a.streamId)).map((a) => a.streamId);
+    const versions = new Map<string, number>();
+    if (unsettled.length > 0) {
+      const v = await this.db
+        .selectFrom("events")
+        .select(["stream_id", sql<number>`max(stream_version)`.as("v")])
+        .where("stream_id", "in", unsettled)
+        .groupBy("stream_id")
+        .execute();
+      for (const r of v) versions.set(r.stream_id, Number(r.v));
+    }
+    this.listeners.emit(inserted);
+    return appends.map((a) => {
+      const stored = byStream.get(a.streamId);
+      if (stored) return stored;
+      const actual = versions.get(a.streamId) ?? 0;
+      return a.events.length === 0 && actual === a.expectedVersion
+        ? []
+        : new ConcurrencyError(a.streamId, a.expectedVersion, actual);
+    });
+  }
+
+  private async appendOneByOne(appends: IndependentAppend[]): Promise<AppendOutcome[]> {
+    const out: AppendOutcome[] = [];
+    for (const a of appends) {
+      try {
+        out.push(await this.appendBatch([a], a.recordedAt ? { recordedAt: a.recordedAt } : {}));
+      } catch (e) {
+        if (!(e instanceof ConcurrencyError)) throw e;
+        out.push(e);
+      }
+    }
+    return out;
   }
 
   /**

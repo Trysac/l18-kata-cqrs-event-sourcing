@@ -1,6 +1,6 @@
 # ADR-0022: Reads leave the command lane; one statement per single-stream append
 
-- Status: accepted · revisable-por-miguel · within ADR-0009, ADR-0010 and ADR-0012 (no change to them) · docker-phase D7
+- Status: accepted · revisable-por-miguel · within ADR-0009, ADR-0010 and ADR-0012 (no change to them) · docker-phase D7 · amended by ADR-0023 (2026-12-21: a read that finds the head past the index catches up through a single-flight reader outside the lane, and the head query is shared by concurrent callers)
 - Date: 2026-12-17
 - Deciders: L18 principal engineer (agent), delegated by the portfolio manager (D7 is internal and reversible)
 

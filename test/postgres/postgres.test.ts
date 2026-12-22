@@ -5,7 +5,10 @@
 import { sql } from "kysely";
 import { afterAll, describe, expect, it } from "vitest";
 import { openPostgresEventStore, POSTGRES_TEST_RESET, postgresDb } from "#adapters/pg/postgres.ts";
+import { createUseCases } from "#application/usecases.ts";
+import { TestableClock } from "#shared/time.ts";
 import { createServer } from "../../apps/server/main.ts";
+import { judgingJam } from "../../packages/application/test/judging-fixture.ts";
 import { postgresTestConfig, resetPostgres } from "../support/postgres.ts";
 
 const ON = postgresTestConfig() !== null;
@@ -80,5 +83,42 @@ describe.skipIf(!ON)("PostgreSQL 17 event store (D1)", { timeout: 30_000 }, () =
     closers.push(() => reader.destroy());
     const rows = await sql<{ n: string }>`select count(*) as n from events`.execute(reader);
     expect(Number(rows.rows[0]!.n)).toBe(head);
+  });
+});
+
+describe.skipIf(!ON)("ballot commands on PostgreSQL 17 (ADR-0023)", { timeout: 60_000 }, () => {
+  it("concurrent votes, repeats included, all answered; the log and the feed stay in order", async () => {
+    const { owner, app } = await resetPostgres();
+    closers.push(() => owner.destroy());
+    const s = openPostgresEventStore(app);
+    closers.push(s.close);
+    const { uc, subs, voters } = await judgingJam(s.store, 8);
+    // 8 raters x 2 submissions x 3 votes each: the repeats of a pair race on one ballot stream
+    const votes = voters.flatMap((v, i) =>
+      [0, 1, 2].flatMap((k) =>
+        subs.map((sub) => uc.castRating({}, v, sub, { fun: 1 + ((i + k) % 5) })),
+      ),
+    );
+    const done = await Promise.all(votes);
+    expect(done.filter((r) => r.created)).toHaveLength(16);
+    const log = await s.store.readAll(0);
+    // one writer: no sequence value burned, positions contiguous
+    expect(log.map((e) => e.globalPosition)).toEqual(log.map((_, i) => i + 1));
+    const ballots = log.filter((e) => e.type === "RatingCast");
+    expect(ballots).toHaveLength(48);
+    const feed = await uc.events(0);
+    expect(feed.map((f) => f.seq)).toEqual(feed.map((_, i) => i + 1));
+    const replay = createUseCases({
+      store: s.store,
+      clock: new TestableClock("2027-03-04T10:00:00Z"),
+      ids: { next: (p) => p },
+      secrets: { generate: () => "s" },
+      cover: () => null,
+    });
+    await replay.start();
+    expect(await replay.events(0)).toEqual(feed);
+    expect(await replay.fingerprint()).toEqual(await uc.fingerprint());
+    replay.close();
+    uc.close();
   });
 });

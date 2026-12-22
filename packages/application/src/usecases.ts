@@ -1,7 +1,9 @@
-// Use cases (ADR-0009, ADR-0012). Commands: authorize, read the write-side index, ask the pure
-// decider, append its events as one atomic batch with command metadata. Queries: wait for the
-// projector to reach the head of the log and read the read model (eventual consistency, bounded
-// by the wait). Scheduled transitions are decided lazily before every command and query, as in L13.
+// Use cases (ADR-0009, ADR-0012, ADR-0023). Commands: authorize, read the write-side index, ask the
+// pure decider, append its events as one atomic batch with command metadata. Commands that create
+// or change cross-stream facts run one at a time; ballot commands run together and their appends
+// are group-committed (ADR-0023). Queries: wait for the projector to reach the head of the log and
+// read the read model (eventual consistency, bounded by the wait). Scheduled transitions are
+// decided lazily before every command and query, as in L13.
 import { castRating, declareConflict, withdrawRating } from "#domain/ballot.ts";
 import { invalid, notFound } from "#domain/errors.ts";
 import type { Emitted, ExtendBy, JudgeType, Phase, Role } from "#domain/events.ts";
@@ -27,11 +29,18 @@ import {
 } from "#domain/team.ts";
 import { instant, isoFull, isoSecond } from "#domain/time.ts";
 import { encode, upcast } from "#domain/upcasting.ts";
-import type { EventStore, NewEvent, StoredEvent } from "#eventstore/event-store.ts";
+import {
+  ConcurrencyError,
+  type EventStore,
+  type IndependentAppend,
+  type NewEvent,
+  type StoredEvent,
+} from "#eventstore/event-store.ts";
 import { upcastingStore } from "#eventstore/upcasting-store.ts";
 import { Projector } from "#projections/projector.ts";
 import { createReadModel, PROJECTIONS, type ReadModel } from "#projections/read-model.ts";
 import { authorize } from "./authorization.ts";
+import { Lane } from "./lane.ts";
 import { toIntegration } from "./integration.ts";
 import { personalDataStore, redactPersonal } from "./personal-data.ts";
 import type {
@@ -79,6 +88,10 @@ const EVENT_TYPE = /^dev\.katajam\.[a-z]+\.[A-Za-z]+\.v1$/;
 const TEAMS_OPEN: readonly Phase[] = ["registration", "running"];
 const MIN_POSITION_WAIT_MS = 2_000;
 const PAGE = 1000;
+/** A ballot command that loses its stream's race is decided again, at most this many times. */
+export const BALLOT_ATTEMPTS = 3;
+/** Most ballot appends per group commit (one statement). */
+const GROUP_MAX = 256;
 /** The composition root wires the real hasher; the core stays Node-free (ADR-0018). */
 const unwiredHasher: Hasher = {
   sha256Hex: () => {
@@ -98,21 +111,46 @@ export function createUseCases(d: Dependencies) {
   const published: { seq: number; event: Record<string, unknown> }[] = [];
   let publishedPosition = 0;
   const projector = new Projector(store, createReadModel());
-  let chain: Promise<unknown> = Promise.resolve();
+  const lane = new Lane();
 
-  /** Commands (and the lazy refresh) run one at a time against the write-side index. */
-  function serial<T>(fn: () => Promise<T>): Promise<T> {
-    const run = chain.then(fn, fn);
-    chain = run.catch(() => undefined);
+  // One reader brings the index to the store head; callers that arrive while it reads get the next
+  // run, so each caller sees everything committed before it asked. Safe outside the lane: the log
+  // commits in position order (one append in flight per process: an exclusive command, or one
+  // group commit), and absorbing an event twice is a no-op (positions only move forward).
+  let indexRun: Promise<void> = Promise.resolve();
+  let indexPending: Promise<void> | null = null;
+  function catchUp(): Promise<void> {
+    if (indexPending) return indexPending;
+    const run = indexRun.then(async () => {
+      indexPending = null;
+      for (;;) {
+        const batch = await store.readAll(index.position, PAGE);
+        absorb(batch);
+        if (batch.length < PAGE) return; // a short page was the head when read
+      }
+    });
+    indexPending = run;
+    indexRun = run.catch(() => undefined);
     return run;
   }
 
-  async function sync(): Promise<void> {
-    for (;;) {
-      const batch = await store.readAll(index.position, PAGE);
-      if (batch.length === 0) return;
-      absorb(batch);
+  // The store head, with concurrent callers collapsed: one query in flight, and callers that
+  // arrive meanwhile share the next one, which starts after their call (so it is the head "at
+  // call time", ADR-0012). Under load every request asks for it; this keeps it to two queries.
+  let headInFlight: Promise<number> | null = null;
+  let headQueued: Promise<number> | null = null;
+  function storeHead(): Promise<number> {
+    if (!headInFlight) {
+      headInFlight = store.headPosition().finally(() => (headInFlight = null));
+      return headInFlight;
     }
+    headQueued ??= headInFlight
+      .catch(() => undefined)
+      .then(() => {
+        headQueued = null;
+        return storeHead();
+      });
+    return headQueued;
   }
 
   /**
@@ -130,9 +168,8 @@ export function createUseCases(d: Dependencies) {
     }
   }
 
-  /** One atomic batch: streams in first-appearance order, events in decided order per stream. */
-  async function commit(ctx: UnitContext, actorId: string, emitted: Emitted[]): Promise<void> {
-    if (emitted.length === 0) return;
+  /** Streams in first-appearance order, events in decided order per stream. */
+  function encodeEmitted(ctx: UnitContext, actorId: string, emitted: Emitted[]) {
     const byStream = new Map<string, NewEvent[]>();
     const metadata = {
       actor: actorId,
@@ -145,20 +182,82 @@ export function createUseCases(d: Dependencies) {
       list.push({ ...encode(event.type, event.data), metadata });
       byStream.set(streamId, list);
     }
-    const stored = await store.appendBatch(
-      [...byStream].map(([streamId, events]) => ({
-        streamId,
-        expectedVersion: index.version(streamId),
-        events,
-      })),
-      { recordedAt: clock.now().toString({ fractionalSecondDigits: 3 }) },
-    );
-    absorb(stored);
+    return [...byStream].map(([streamId, events]) => ({
+      streamId,
+      expectedVersion: index.version(streamId),
+      events,
+    }));
   }
+
+  const recordedNow = () => clock.now().toString({ fractionalSecondDigits: 3 });
+
+  type Commit = (ctx: UnitContext, actorId: string, emitted: Emitted[]) => Promise<void>;
+
+  /** One atomic batch, under the exclusive lane. */
+  const commit: Commit = async (ctx, actorId, emitted) => {
+    if (emitted.length === 0) return;
+    const stored = await store.appendBatch(encodeEmitted(ctx, actorId, emitted), {
+      recordedAt: recordedNow(),
+    });
+    absorb(stored);
+  };
+
+  // Group commit (ADR-0023): ballot appends decided together are written by one statement at a
+  // time, so the log still commits in position order; each append keeps its own outcome.
+  let group: {
+    append: IndependentAppend;
+    done: (r: StoredEvent[] | Error) => void;
+  }[] = [];
+  let flushing = false;
+
+  async function flush(): Promise<void> {
+    flushing = true;
+    try {
+      while (group.length > 0) {
+        const take: typeof group = [];
+        const rest: typeof group = [];
+        const streams = new Set<string>();
+        for (const g of group) {
+          // a stream once per statement; a second append to it waits for the next one
+          if (take.length < GROUP_MAX && !streams.has(g.append.streamId)) {
+            streams.add(g.append.streamId);
+            take.push(g);
+          } else rest.push(g);
+        }
+        group = rest;
+        let outcomes: (StoredEvent[] | Error)[];
+        try {
+          outcomes = await store.appendEach(take.map((g) => g.append));
+        } catch (e) {
+          outcomes = take.map(() => (e instanceof Error ? e : new Error(String(e))));
+        }
+        absorb(
+          outcomes
+            .flatMap((o) => (Array.isArray(o) ? o : []))
+            .sort((a, b) => a.globalPosition - b.globalPosition),
+        );
+        take.forEach((g, i) => g.done(outcomes[i]!));
+      }
+    } finally {
+      flushing = false;
+    }
+  }
+
+  /** A ballot's single-stream append, under the shared lane; resolves once it is absorbed. */
+  const groupCommit: Commit = async (ctx, actorId, emitted) => {
+    if (emitted.length === 0) return;
+    const appends = encodeEmitted(ctx, actorId, emitted);
+    if (appends.length !== 1) throw new Error("a ballot command appends to one stream");
+    const outcome = await new Promise<StoredEvent[] | Error>((done) => {
+      group.push({ append: { ...appends[0]!, recordedAt: recordedNow() }, done });
+      if (!flushing) void flush();
+    });
+    if (outcome instanceof Error) throw outcome;
+  };
 
   /** Scheduled transitions due now and their consequences (I1, I4, I8), decided by the system. */
   async function refreshAll(): Promise<void> {
-    await sync();
+    await catchUp();
     const now = clock.now();
     for (const jam of [...index.jams.values()]) {
       if (!refreshDue(jam, now)) continue;
@@ -166,12 +265,35 @@ export function createUseCases(d: Dependencies) {
     }
   }
 
-  /** A command: fresh index, due transitions applied, then the handler, all serialized. */
+  /** A command: fresh index, due transitions applied, then the handler, alone in the lane. */
   const command = <T>(fn: () => Promise<T>): Promise<T> =>
-    serial(async () => {
+    lane.alone(async () => {
       await refreshAll();
       return fn();
     });
+
+  const DUE = Symbol("transition due");
+
+  /**
+   * A ballot command (ADR-0023): shares the lane with other ballots. The facts it reads (phase,
+   * teams, submissions, conflicts) only change under the exclusive lane, so they hold while it
+   * decides; its own ballot stream is guarded by the expected version, and a lost race is decided
+   * again from the caught-up index (at most BALLOT_ATTEMPTS times, then the 409 stands). When a
+   * scheduled transition is due it runs as an exclusive command instead (ADR-0010).
+   */
+  async function ballotCommand<T>(fn: (commit: Commit) => Promise<T>): Promise<T> {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const r = await lane.together(async () =>
+          transitionDue() ? DUE : { value: await fn(groupCommit) },
+        );
+        return r === DUE ? await command(() => fn(commit)) : r.value;
+      } catch (e) {
+        if (!(e instanceof ConcurrencyError) || attempt >= BALLOT_ATTEMPTS) throw e;
+        await catchUp(); // the winner may be another writer's append
+      }
+    }
+  }
 
   /**
    * Reads of the write index leave the command lane (ADR-0022): every append of this process is
@@ -179,8 +301,8 @@ export function createUseCases(d: Dependencies) {
    * the index (another writer, or an append whose absorb is still pending). Returns that head.
    */
   async function fresh(): Promise<number> {
-    const head = await store.headPosition();
-    if (head > index.position) await serial(sync);
+    const head = await storeHead();
+    if (head > index.position) await catchUp();
     return head;
   }
 
@@ -196,7 +318,7 @@ export function createUseCases(d: Dependencies) {
    */
   async function query() {
     const head = await fresh();
-    if (transitionDue()) await serial(refreshAll);
+    if (transitionDue()) await lane.alone(refreshAll);
     await projector.waitFor(Math.max(head, index.position), waitMs);
     return projector.readModel;
   }
@@ -246,12 +368,12 @@ export function createUseCases(d: Dependencies) {
     async start(): Promise<void> {
       // one pass over the log feeds the write index and the read model (ADR-0024 option 3);
       // the projector's own catch-up then starts at the head
-      await serial(async () => {
+      await lane.alone(async () => {
         for (;;) {
           const batch = await store.readAll(index.position, PAGE);
-          if (batch.length === 0) return;
           absorb(batch);
           projector.readModel.apply(batch);
+          if (batch.length < PAGE) return;
         }
       });
       await projector.start();
@@ -570,7 +692,7 @@ export function createUseCases(d: Dependencies) {
       submissionId: string,
       scores: Record<string, number>,
     ) {
-      return command(async () => {
+      return ballotCommand(async (commit) => {
         const sub = index.submissions.get(submissionId) ?? null;
         if (!sub) throw notFound("submission");
         const jam = index.jams.get(sub.jamId)!;
@@ -600,7 +722,7 @@ export function createUseCases(d: Dependencies) {
 
     async withdrawRating(ctx: UnitContext, actor: User, submissionId: string): Promise<void> {
       authorize(actor, "rating.withdraw");
-      return command(async () => {
+      return ballotCommand(async (commit) => {
         const sub = index.submissions.get(submissionId) ?? null;
         if (!sub) throw notFound("submission");
         const jam = index.jams.get(sub.jamId)!;
@@ -621,7 +743,7 @@ export function createUseCases(d: Dependencies) {
       reason: string | undefined,
     ) {
       authorize(actor, "conflict.declare");
-      return command(async () => {
+      return ballotCommand(async (commit) => {
         const sub = index.submissions.get(submissionId) ?? null;
         const jam = sub ? (index.jams.get(sub.jamId) ?? null) : null;
         const { conflict, events } = declareConflict(
@@ -752,7 +874,7 @@ export function createUseCases(d: Dependencies) {
 
     /** Checkpoint of every projection and how far it trails the head of the log. */
     async projections() {
-      const head = await store.headPosition();
+      const head = await storeHead();
       const checkpoints = projector.readModel.checkpoints();
       return {
         head,

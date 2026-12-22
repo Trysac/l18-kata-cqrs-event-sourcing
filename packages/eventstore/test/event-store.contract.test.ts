@@ -6,6 +6,7 @@ import { openPgliteEventStore } from "#adapters/pg/pg-event-store.ts";
 import { openPostgresTestStore, postgresTestConfig } from "../../../test/support/postgres.ts";
 
 const T = "2027-03-01T12:00:00.000Z";
+const T2 = "2027-03-01T12:00:01.000Z";
 const ev = (type: string, data: Record<string, unknown> = {}): NewEvent => ({ type, data });
 
 type Open = () => Promise<{ store: EventStore; close: () => Promise<void> }>;
@@ -110,6 +111,63 @@ describe.each(adapters)("EventStore contract (%s)", (_name, open) => {
     expect(won.length).toBe(1);
     expect(lost.length).toBe(49);
     expect(await store.streamVersion("jam-1")).toBe(1);
+  });
+
+  it("group commit: independent appends in one call, a stale one rejected alone (ADR-0023)", async () => {
+    await store.append("ballot-a", 0, [ev("A")]);
+    const seen: number[] = [];
+    const off = store.subscribe((events) => seen.push(...events.map((e) => e.globalPosition)));
+    const out = await store.appendEach([
+      { streamId: "ballot-b", expectedVersion: 0, events: [ev("B1"), ev("B2")], recordedAt: T },
+      { streamId: "ballot-a", expectedVersion: 0, events: [ev("A2")] },
+      { streamId: "ballot-c", expectedVersion: 0, events: [ev("C")], recordedAt: T2 },
+      { streamId: "ballot-d", expectedVersion: 0, events: [] },
+      { streamId: "ballot-e", expectedVersion: 3, events: [] },
+    ]);
+    off();
+    const [b, a, c, d, e] = out;
+    expect(Array.isArray(b) && b.map((x) => [x.globalPosition, x.streamVersion, x.type])).toEqual([
+      [2, 1, "B1"],
+      [3, 2, "B2"],
+    ]);
+    expect(a).toBeInstanceOf(ConcurrencyError);
+    expect(a).toMatchObject({ streamId: "ballot-a", expectedVersion: 0, actualVersion: 1 });
+    expect(Array.isArray(c) && c.map((x) => [x.globalPosition, x.recordedAt])).toEqual([[4, T2]]);
+    expect(Array.isArray(b) && b[0]!.recordedAt).toBe(T);
+    expect(d).toEqual([]);
+    expect(e).toMatchObject({ streamId: "ballot-e", actualVersion: 0 });
+    expect(seen).toEqual([2, 3, 4]);
+    // no sequence value was burned by the stale append
+    expect((await store.readAll(0)).map((x) => x.globalPosition)).toEqual([1, 2, 3, 4]);
+    await expect(
+      store.appendEach([
+        { streamId: "x", expectedVersion: 0, events: [ev("X")] },
+        { streamId: "x", expectedVersion: 0, events: [ev("Y")] },
+      ]),
+    ).rejects.toThrow(/twice/);
+  });
+
+  it("concurrent groups on one stream at the same version: exactly one append wins", async () => {
+    const groups = await Promise.all(
+      Array.from({ length: 20 }, (_, i) =>
+        store.appendEach([
+          { streamId: "ballot-x", expectedVersion: 0, events: [ev("A", { i })] },
+          { streamId: `own-${i}`, expectedVersion: 0, events: [ev("O", { i })] },
+        ]),
+      ),
+    );
+    const shared = groups.map((g) => g[0]);
+    expect(shared.filter((r) => Array.isArray(r))).toHaveLength(1);
+    expect(shared.filter((r) => r instanceof ConcurrencyError)).toHaveLength(19);
+    expect(groups.every((g) => Array.isArray(g[1]))).toBe(true);
+    expect(await store.streamVersion("ballot-x")).toBe(1);
+    // racing writers may burn sequence values on PostgreSQL (a lost unique-key race); positions
+    // stay unique and increasing, and every accepted append is in the log once
+    const all = await store.readAll(0);
+    expect(all).toHaveLength(21);
+    expect(all.every((x, i) => i === 0 || x.globalPosition > all[i - 1]!.globalPosition)).toBe(
+      true,
+    );
   });
 
   it("stores disposable snapshots; deleting them loses nothing", async () => {

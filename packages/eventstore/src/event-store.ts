@@ -27,6 +27,14 @@ export interface StreamAppend {
   events: NewEvent[];
 }
 
+/** One single-stream append of `appendEach`, with its own recorded instant. */
+export interface IndependentAppend extends StreamAppend {
+  recordedAt?: string;
+}
+
+/** Outcome of one append of `appendEach`: its stored events, or the conflict that rejected it. */
+export type AppendOutcome = StoredEvent[] | ConcurrencyError;
+
 export interface AppendOptions {
   /** Instant stamped on every event of the append (domain clock); defaults to the wall clock. */
   recordedAt?: string;
@@ -51,6 +59,13 @@ export interface EventStore {
   ): Promise<StoredEvent[]>;
   /** All-or-nothing append across streams; one stale expected version rejects the batch. */
   appendBatch(batch: StreamAppend[], opts?: AppendOptions): Promise<StoredEvent[]>;
+  /**
+   * Group commit (ADR-0023): independent single-stream appends in one round-trip. Each one is
+   * accepted or rejected on its own expected version (a stale one does not reject the others);
+   * accepted ones are committed together, in array order, so the global positions stay in log
+   * order for readers. A stream may appear only once per call.
+   */
+  appendEach(appends: IndependentAppend[]): Promise<AppendOutcome[]>;
   readStream(streamId: string, fromVersion?: number): Promise<StoredEvent[]>;
   /** Events with globalPosition > fromPosition, in global order. */
   readAll(fromPosition?: number, limit?: number): Promise<StoredEvent[]>;

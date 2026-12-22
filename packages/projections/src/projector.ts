@@ -86,7 +86,7 @@ export class Projector {
 async function fill(store: EventStore, rm: ReadModel): Promise<void> {
   for (;;) {
     const batch = await store.readAll(rm.position, PAGE);
-    if (batch.length === 0) return;
     rm.apply(batch);
+    if (batch.length < PAGE) return; // a short page was the head when read
   }
 }

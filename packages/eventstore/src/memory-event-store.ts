@@ -5,7 +5,9 @@ import {
   Listeners,
   nowIso,
   type AppendOptions,
+  type AppendOutcome,
   type EventStore,
+  type IndependentAppend,
   type NewEvent,
   type Snapshot,
   type StoredEvent,
@@ -39,6 +41,24 @@ export class MemoryEventStore implements EventStore {
     return this.appendBatch([{ streamId, expectedVersion, events }], opts);
   }
 
+  async appendEach(appends: IndependentAppend[]): Promise<AppendOutcome[]> {
+    checkBatch(appends);
+    const out: AppendOutcome[] = [];
+    const all: StoredEvent[] = [];
+    for (const a of appends) {
+      const actual = this.streams.get(a.streamId)?.length ?? 0;
+      if (actual !== a.expectedVersion) {
+        out.push(new ConcurrencyError(a.streamId, a.expectedVersion, actual));
+        continue;
+      }
+      const stored = this.insert([a], a.recordedAt ?? nowIso());
+      out.push(stored);
+      all.push(...stored);
+    }
+    this.listeners.emit(all);
+    return out;
+  }
+
   async appendBatch(batch: StreamAppend[], opts: AppendOptions = {}): Promise<StoredEvent[]> {
     checkBatch(batch);
     for (const b of batch) {
@@ -47,7 +67,12 @@ export class MemoryEventStore implements EventStore {
         throw new ConcurrencyError(b.streamId, b.expectedVersion, actual);
       }
     }
-    const recordedAt = opts.recordedAt ?? nowIso();
+    const out = this.insert(batch, opts.recordedAt ?? nowIso());
+    this.listeners.emit(out);
+    return out;
+  }
+
+  private insert(batch: StreamAppend[], recordedAt: string): StoredEvent[] {
     const out: StoredEvent[] = [];
     for (const b of batch) {
       const list = this.streams.get(b.streamId) ?? [];
@@ -68,7 +93,6 @@ export class MemoryEventStore implements EventStore {
       }
       this.streams.set(b.streamId, list);
     }
-    this.listeners.emit(out);
     return out;
   }
 

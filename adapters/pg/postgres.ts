@@ -1,8 +1,9 @@
 // PostgreSQL 17 wiring of the SQL EventStore (docker-phase D1, ADR-0001). The schema is applied by
 // the owner role (`migratePostgres`); the server connects as an app role that may only SELECT and
 // INSERT events, so the insert-only rule holds twice: grants first, the trigger second.
-// One server process is the only writer of a database: commands are serialized in process, so the
-// global position never commits out of order (see docs/docker-phase.md).
+// One server process is the only writer of a database, with one append in flight at a time (an
+// exclusive command or one ballot group commit, ADR-0023), so the global position never commits
+// out of order (see docs/docker-phase.md).
 import { readFileSync } from "node:fs";
 import { Kysely, PostgresDialect, sql } from "kysely";
 import pg from "pg";

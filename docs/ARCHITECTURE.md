@@ -41,7 +41,8 @@ dependency-cruiser (`.dependency-cruiser.cjs`) enforces, with severity error in 
   one ballot per rater) are checked against the write-side index (ADR-0009).
 - **Command handlers** (`packages/application`): load state, decide, `append(streamId,
   expectedVersion, events)`. A version clash is `409 concurrent-modification`. A per-process
-  mutex serialises commands that read cross-stream facts (ADR-0009).
+  lane runs commands that create or change cross-stream facts one at a time (ADR-0009); ballot
+  commands share it and their appends are group-committed in one statement (ADR-0023).
 - **Scheduled transitions** (ADR-0010): phase changes that fall due (submission close, judging
   end) are committed lazily, before the next command that touches the jam.
 - **Event store** (ADR-0001, ADR-0008): own implementation over Kysely; PGlite at runtime, a

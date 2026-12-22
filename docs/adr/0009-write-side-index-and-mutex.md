@@ -1,6 +1,6 @@
 # ADR-0009: Write-side index plus a per-process command mutex for cross-stream facts
 
-- Status: accepted
+- Status: accepted · amended by ADR-0023 (2026-12-21: only commands that create or change cross-stream facts run one at a time; ballot commands share the lane and are group-committed)
 - Date: 2026-12-01
 - Deciders: L18 principal engineer (agent)
 
