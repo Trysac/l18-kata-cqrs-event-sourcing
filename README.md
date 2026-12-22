@@ -26,7 +26,7 @@ against L13, the same product on a single hexagonal + DDD model.
 Needs Node.js 24+ (native TypeScript) and pnpm 10 (`npx -y pnpm@10.34.9`).
 
 ```sh
-make setup        # dependencies, pinned Hurl 8.1.0, pre-push hook
+make setup        # dependencies, pinned Hurl 8.1.0, pre-push hook (Linux: put Hurl 8.1.0 on PATH first)
 make server       # test-mode server on 127.0.0.1:21800 (STORE=pglite|memory)
 make conformance  # the KataJam suite on 21800 (+ prod-mode check on 21801)
 make ci           # full local gate: format, lint, types, dependency rules, tests, conformance, security

@@ -11,7 +11,7 @@ help: ## List targets
 
 setup: ## Install dependencies, the pinned Hurl (vendored spec) and the pre-push hook
 	$(PNPM) install --frozen-lockfile
-	node contract/katajam-spec/scripts/install-tools.ts
+	hurl --version 2>/dev/null | grep -qF 'hurl 8.1.0 ' || node contract/katajam-spec/scripts/install-tools.ts
 	cp hooks/pre-push .git/hooks/pre-push && chmod +x .git/hooks/pre-push
 
 doctor: ## Check the local toolchain (Node, pnpm, Hurl, gitleaks, osv-scanner, semgrep, ports)

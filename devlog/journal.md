@@ -230,3 +230,5 @@
 - 2026-12-22 11:28: deleting the wip branch ran the gate through the pre-push hook, outside the
   FIFO lock and without the pinned Node (E131); a malformed hook test ran it once more. Each run
   lasted under a minute. The hook now exits 0 for a push that only deletes refs.
+- 2026-12-22 17:10: first Linux run (Ubuntu 24.04, WSL2). `make ci` green on a clean clone (412 tests, 7 skipped for lack of
+  containers). `make setup` failed there (E132) and was fixed.

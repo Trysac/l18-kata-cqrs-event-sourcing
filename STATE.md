@@ -4,6 +4,10 @@ Last update: 2026-12-22 (D3 amendment 2: no 5 min slowdown on a quiet host, heap
 Phase: F6 + E8 (v1.1.0: Redpanda + Redis integration, ADR-0021, proven 2026-12-14)
 Phase: F6 — v1.0.0 released; Docker phase and waves 2-3 done; publication (making the repo public) waits on Miguel
 
+## Linux check (2026-12-22)
+- Clean clone of 72666d2 on Ubuntu 24.04 (WSL2), Node 26.15.1: `make ci` green, 412 tests, 0 failed, 7 skipped (5 PostgreSQL and 2 Redpanda/Redis tests that need containers).
+- Found and fixed (E132): `make setup` failed on Linux at the vendored Hurl installer (no Linux asset); it now accepts Hurl 8.1.0 already on PATH.
+
 ## Waiting on Miguel
 - Make the repository public (sheet says public; wave rule keeps it private) (since 2026-12-01; ref odd/tasks/l18.md T11)
 
