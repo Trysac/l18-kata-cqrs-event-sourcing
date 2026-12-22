@@ -32,6 +32,8 @@ export class WriteIndex {
   readonly submissions = new Map<string, Submission>(); // creation order
   readonly teamSubmission = new Map<string, string>(); // teamId -> submissionId
   readonly ballots = new Map<string, BallotState>(); // `${raterId}|${submissionId}`
+  /** Ballot keys per submission, first-ballot order, so a result sheet reads one submission. */
+  private readonly ballotKeys = new Map<string, string[]>();
   readonly webhooks = new Map<string, Webhook>();
   readonly results = new Map<string, NonNullable<ResultSheetState>>(); // jamId -> sheet
   private readonly versions = new Map<string, number>();
@@ -90,11 +92,10 @@ export class WriteIndex {
         createdAt: s.createdAt,
       })),
       ratingsOf: (submissionId) =>
-        [...this.ballots.entries()].flatMap(([key, b]) =>
-          key.endsWith(`|${submissionId}`) && b.rating
-            ? [{ weight: b.rating.weight, scores: { ...b.rating.scores } }]
-            : [],
-        ),
+        (this.ballotKeys.get(submissionId) ?? []).flatMap((key) => {
+          const b = this.ballots.get(key);
+          return b?.rating ? [{ weight: b.rating.weight, scores: { ...b.rating.scores } }] : [];
+        }),
       teamName: (teamId) => this.teams.get(teamId)?.name ?? "",
     };
   }
@@ -147,6 +148,11 @@ export class WriteIndex {
       case "RatingWithdrawn":
       case "ConflictDeclared": {
         const key = `${e.data.raterId}|${e.data.submissionId}`;
+        if (!this.ballots.has(key)) {
+          const keys = this.ballotKeys.get(e.data.submissionId);
+          if (keys) keys.push(key);
+          else this.ballotKeys.set(e.data.submissionId, [key]);
+        }
         this.ballots.set(
           key,
           evolveBallot(this.ballots.get(key) ?? initialBallot, e as BallotEvent),
