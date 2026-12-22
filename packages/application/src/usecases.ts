@@ -67,6 +67,8 @@ export interface Dependencies {
   cover(title: string): string | null;
   /** Longest wait of a query for the projector (ms). */
   readWaitMs?: number;
+  /** CloudEvents kept built for the feed (default FEED_WINDOW; tests use a small one). */
+  feedWindow?: number;
   /** Crypto-shredding of personal fields (ADR-0017); without it they are stored in clear. */
   vault?: PersonalDataVault;
 }
@@ -94,6 +96,8 @@ const BOOT_PAGE = 5000;
 export const BALLOT_ATTEMPTS = 3;
 /** Most ballot appends per group commit (one statement). */
 const GROUP_MAX = 256;
+/** CloudEvents kept built in memory: the dispatcher reads near the head (D3 amendment 2). */
+export const FEED_WINDOW = 10_000;
 /** The composition root wires the real hasher; the core stays Node-free (ADR-0018). */
 const unwiredHasher: Hasher = {
   sha256Hex: () => {
@@ -109,9 +113,54 @@ export function createUseCases(d: Dependencies) {
   const sealedStore = upcastingStore(d.store, upcast);
   const hasher = d.hasher ?? unwiredHasher;
   const waitMs = d.readWaitMs ?? 2000;
+  const window = d.feedWindow ?? FEED_WINDOW;
   const index = new WriteIndex();
-  const published: { seq: number; event: Record<string, unknown> }[] = [];
+  // The integration feed (D3 amendment 2): the log position of every published event, by seq, in a
+  // typed column, and the CloudEvents of only the last FEED_WINDOW seqs (what the dispatcher reads).
+  // Older ones are rebuilt from the log on read. A prebuilt CloudEvent per event made the live heap,
+  // and so every full GC, grow with the log: GC went from 2 % to 21 % of the CPU over a 5 min run.
+  let feedPositions = new Float64Array(1024);
+  let feedLength = 0;
+  let recent: Record<string, unknown>[] = [];
+  let recentFrom = 1; // seq of recent[0]
   let publishedPosition = 0;
+  const feedId = (seq: number) => `evt_${String(seq).padStart(6, "0")}`;
+
+  function publish(position: number, event: Record<string, unknown>): void {
+    if (feedLength === feedPositions.length) {
+      const grown = new Float64Array(feedLength * 2);
+      grown.set(feedPositions);
+      feedPositions = grown;
+    }
+    feedPositions[feedLength++] = position;
+    recent.push(event);
+    if (recent.length >= 2 * window) {
+      recentFrom += recent.length - window;
+      recent = recent.slice(-window);
+    }
+  }
+
+  /** Published events with seq in (after, end], rebuilt from the log below the recent window. */
+  async function feed(after: number, end: number) {
+    const out: { seq: number; event: Record<string, unknown> }[] = [];
+    let seq = after + 1;
+    while (seq <= end) {
+      if (seq >= recentFrom) {
+        out.push({ seq, event: recent[seq - recentFrom]! });
+        seq++;
+        continue;
+      }
+      const page = await store.readAll(feedPositions[seq - 1]! - 1, PAGE);
+      for (const s of page) {
+        if (seq > end || seq >= recentFrom) break;
+        if (s.globalPosition !== feedPositions[seq - 1]) continue;
+        out.push({ seq, event: toIntegration(s, feedId(seq))! });
+        seq++;
+      }
+      if (page.length === 0) throw new Error(`feed seq ${seq} is not in the log`);
+    }
+    return out;
+  }
   const projector = new Projector(store, createReadModel());
   const lane = new Lane();
 
@@ -164,9 +213,8 @@ export function createUseCases(d: Dependencies) {
     for (const s of batch) {
       if (s.globalPosition <= publishedPosition) continue;
       publishedPosition = s.globalPosition;
-      const seq = published.length + 1;
-      const event = toIntegration(s, `evt_${String(seq).padStart(6, "0")}`);
-      if (event) published.push({ seq, event });
+      const event = toIntegration(s, feedId(feedLength + 1));
+      if (event) publish(s.globalPosition, event);
     }
   }
 
@@ -416,7 +464,18 @@ export function createUseCases(d: Dependencies) {
     /** Published events after a feed sequence number, for the test endpoint and the dispatcher. */
     async events(after: number): Promise<{ seq: number; event: Record<string, unknown> }[]> {
       await fresh();
-      return published.slice(Math.max(0, after));
+      return feed(Math.max(0, after), feedLength);
+    },
+
+    /** Feed length and how many of its CloudEvents are held built (for tests and the profile). */
+    feedStats(): { length: number; built: number } {
+      return { length: feedLength, built: recent.length };
+    },
+
+    /** How many events the integration feed holds (its last seq). */
+    async feedLength(): Promise<number> {
+      await fresh();
+      return feedLength;
     },
 
     /** Test-mode fingerprint counts (spec seed/README.md), from the write-side index. */

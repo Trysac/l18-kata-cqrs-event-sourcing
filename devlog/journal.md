@@ -212,3 +212,12 @@
   machine, interleaved A/B runs put any cost of the base change in PostgreSQL on musl (ADR-0025);
   the change was kept because the vulnerability rule comes first, and the cost is recorded with a
   revisit trigger.
+- 2026-12-22, D3 root cause (07:00-07:40, resumed 09:55): a 5 min host run with CPU profiles and
+  heap snapshots (quiet machine; vote p95 101.8 ms with the inspector attached, 79.9 ms without)
+  showed GC rising from 2 % of CPU in the first minute to 21 % at minute 4. The live heap grew
+  from 164 to 502 MB with ~5 objects and ~6 strings per event: a prebuilt CloudEvent per published
+  event and an audit row object per event. Fix in progress: a windowed integration feed and audit
+  timeline columns. Windows rebooted uncleanly at 07:40 (second time; Kernel-Power 41) while
+  the A/B session waited in the FIFO queue, before it took the lock or stashed anything. After the
+  restart: git fsck clean, typecheck clean, 285/285 unit tests; the l18-dp containers had died
+  (exit 255).

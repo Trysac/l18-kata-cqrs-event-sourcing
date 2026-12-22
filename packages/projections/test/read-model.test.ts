@@ -320,4 +320,24 @@ describe("Projector", () => {
     expect(fresh.team("team_1")?.members).toHaveLength(2);
     projector.stop();
   });
+  it("audit_timeline keeps every row through column growth (D3 amendment 2)", () => {
+    const rm = createReadModel();
+    const rows = Array.from({ length: 700 }, (_, i) => ({
+      streamId: `team-t${i}`,
+      streamVersion: 1,
+      globalPosition: i + 1,
+      type: "TeamFormed",
+      schemaVersion: 1,
+      data: { teamId: `t${i}`, jamSlug: i % 2 ? "odd" : "even", name: `T${i}`, captainId: "u", at: AT },
+      metadata: {},
+      recordedAt: AT,
+    }));
+    rm.apply(rows);
+    const odd = rm.audit("odd");
+    expect(odd).toHaveLength(350);
+    expect(odd[349]).toEqual({ position: 700, type: "TeamFormed", streamId: "team-t699", at: AT });
+    expect(rm.audit("even")[0]).toEqual({ position: 1, type: "TeamFormed", streamId: "team-t0", at: AT });
+    odd.pop(); // a copy: the timeline itself is not changed by its reader
+    expect(rm.audit("odd")).toHaveLength(350);
+  });
 });

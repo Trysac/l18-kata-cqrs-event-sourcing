@@ -170,7 +170,7 @@ export async function createServer(
   }
   // a fresh process starts at the head (past events were delivered by the previous one), unless a
   // durable cursor says where the previous one stopped
-  const head = (await uc.events(0)).length;
+  const head = await uc.feedLength();
   // a stored cursor past the log head belongs to another (wiped or replaced) log: cap it
   const stored = await cursorStore?.load();
   const dispatcher = new LogDispatcher(

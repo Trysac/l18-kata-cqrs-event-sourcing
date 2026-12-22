@@ -78,6 +78,59 @@ const SUBMISSION_TYPES = new Set(["SubmissionCreated", "SubmissionRevised", "Sub
 const BALLOT_TYPES = new Set(["RatingCast", "RatingWithdrawn", "ConflictDeclared"]);
 const JAM_TYPES = new Set(["JamScheduled", "JamPhaseChanged", "ThemeRevealed", "DeadlineExtended"]);
 
+/** Interns strings: equal values share one id, so a column of ids holds no string per row. */
+class Interner {
+  private readonly ids = new Map<string, number>();
+  readonly values: string[] = [];
+  id(s: string): number {
+    let i = this.ids.get(s);
+    if (i === undefined) {
+      i = this.values.length;
+      this.ids.set(s, i);
+      this.values.push(s);
+    }
+    return i;
+  }
+}
+
+/**
+ * The audit timeline of one jam, one row per event, kept as typed columns (D3 amendment 2): a row
+ * object per event made the live heap, and so every full GC, grow with the log.
+ */
+class AuditColumns {
+  length = 0;
+  private position = new Float64Array(256);
+  private refs = new Uint32Array(256 * 3); // type, streamId, at: ids in the shared interner
+
+  push(position: number, type: number, streamId: number, at: number): void {
+    if (this.length === this.position.length) {
+      const p = new Float64Array(this.length * 2);
+      p.set(this.position);
+      this.position = p;
+      const r = new Uint32Array(this.length * 6);
+      r.set(this.refs);
+      this.refs = r;
+    }
+    const i = this.length++;
+    this.position[i] = position;
+    this.refs[i * 3] = type;
+    this.refs[i * 3 + 1] = streamId;
+    this.refs[i * 3 + 2] = at;
+  }
+
+  rows(strings: readonly string[]): AuditEntry[] {
+    const out: AuditEntry[] = [];
+    for (let i = 0; i < this.length; i++)
+      out.push({
+        position: this.position[i]!,
+        type: strings[this.refs[i * 3]!]!,
+        streamId: strings[this.refs[i * 3 + 1]!]!,
+        at: strings[this.refs[i * 3 + 2]!]!,
+      });
+    return out;
+  }
+}
+
 export function createReadModel(): ReadModel {
   let position = 0;
   const checkpoints = Object.fromEntries(PROJECTIONS.map((p) => [p, 0])) as Record<
@@ -96,7 +149,8 @@ export function createReadModel(): ReadModel {
   // active ratings per submission, kept as ballots change: a live leaderboard read counts without
   // allocating (ADR-0022 profile)
   const rated = new Map<string, number>();
-  const audit = new Map<string, AuditEntry[]>(); // by slug
+  const audit = new Map<string, AuditColumns>(); // by slug
+  const auditStrings = new Interner();
   const results = new Map<string, FinalSheet>(); // by slug
 
   const jamOf = (slug: string) => {
@@ -173,14 +227,14 @@ export function createReadModel(): ReadModel {
 
     const slug = slugOf(e);
     if (slug !== undefined) {
-      const list = audit.get(slug) ?? [];
-      list.push({
-        position: s.globalPosition,
-        type: s.type,
-        streamId: s.streamId,
-        at: (s.data as { at: string }).at,
-      });
-      audit.set(slug, list);
+      let list = audit.get(slug);
+      if (!list) audit.set(slug, (list = new AuditColumns()));
+      list.push(
+        s.globalPosition,
+        auditStrings.id(s.type),
+        auditStrings.id(s.streamId),
+        auditStrings.id((s.data as { at: string }).at),
+      );
     }
   }
 
@@ -258,7 +312,7 @@ export function createReadModel(): ReadModel {
         .map((x) => x.entry),
     rating: (submissionId, raterId) => ballots.get(`${submissionId}|${raterId}`)?.rating ?? null,
     ratingsOf,
-    audit: (slug) => [...(audit.get(slug) ?? [])],
+    audit: (slug) => audit.get(slug)?.rows(auditStrings.values) ?? [],
     results: (slug) => results.get(slug) ?? null,
   };
 }
