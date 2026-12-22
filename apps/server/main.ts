@@ -249,6 +249,16 @@ if (import.meta.main) {
   });
   const host = bindHost(process.env);
   await server.listen(port, host);
+  // As PID 1 in a container Node has no default SIGTERM action: without this, `docker stop`
+  // waits its 10 s grace and kills the process mid-request, with the pool still open.
+  for (const signal of ["SIGTERM", "SIGINT"] as const) {
+    process.once(signal, () => {
+      void server.close().then(
+        () => process.exit(0),
+        () => process.exit(1),
+      );
+    });
+  }
   console.log(
     `l18 cqrs-es server on http://${host}:${port} (store: ${store}, test mode: ${testMode})`,
   );
