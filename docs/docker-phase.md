@@ -16,8 +16,11 @@ make e8-integration                       # Redpanda + Redis (ADR-0021), its own
 
 | Use | Image |
 |---|---|
-| Event store (D1, D2, D4) | `postgres:17.12-trixie@sha256:2c8b5bd9fc09bfde001dd6a6f7cd19294a20be098d555b64c945a1de8a233a49` |
-| Server base (Dockerfile, both stages) | `node:26.15.0-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818` |
+| Event store (D1, D2, D4), since ADR-0025 the base of `deploy/postgres/Dockerfile` | `postgres:17.12-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325` |
+| Server base (Dockerfile, both stages), since ADR-0025 | `node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33` |
+| Before ADR-0025 (D1-D6 figures up to wave 2 were measured on these) | `postgres:17.12-trixie@sha256:2c8b5bd9fc09bfde001dd6a6f7cd19294a20be098d555b64c945a1de8a233a49`, `node:26.15.0-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818` |
+| Load in the server's network namespace (D3 amendment, run D only) | `grafana/k6:2.3.0@sha256:2dd4756ec6e14e62778916e1eb850108e4b499304c02df56760fa0bdb0fba0b8` |
+| Vulnerability scans (wave 3) | `aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36` |
 | Mail (D2) | `axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721` |
 | Traces (D2) | `jaegertracing/jaeger:2.11.0@sha256:b585df1b6299bbbd16bf7c679da30389349736e4b6bc8f4f500142a75bf26ca8` |
 | Kafka API (E8) | `docker.redpanda.com/redpandadata/redpanda:v25.1.9@sha256:8f7e9e4c1422baaa1a5e2a6c6c668cfe05442cb3cb476542c7dff61725e6fe31` (Redpanda's own registry) |
@@ -234,3 +237,31 @@ after every response: 4 368.5 req/s, vote p95 70.0 ms. With no dispatch at all: 
 4 374.2 req/s, 70.7 and 70.2 ms. Since E127 collapsed the runs, the hook costs nothing
 measurable, so it stays (the first hook run, 2 709.6 req/s, was a warm-up on a busy machine and
 was repeated).
+
+## Wave 3 (ADR-0025): vulnerability sweep — 2026-12-22
+
+Both images moved to the official Alpine variants of the same versions, patched at build:
+- the server image (`node:26.15.1-alpine`) drops npm, corepack and yarn;
+- the postgres image (`postgres:17.12-alpine`, `deploy/postgres/Dockerfile`) drops gosu and runs as
+  `postgres`.
+
+Trivy 0.77.0 now finds 0 vulnerabilities, misconfigurations or secrets in either image. Before the
+change it found 0 C / 78 H in the server image and 2 C / 104 H in the postgres image. Counts are in
+`docs/security-notes.md` and `evidence/wave3/vuln-counts.txt`.
+
+Both images were built under the image build lock with the 25 GB gate. The gate failed five
+times, at 19-21 GB free, before it passed at 33-34 GB. All Trivy scans used the shared cache under
+`trivy.lock`.
+
+| run (Alpine stack) | result |
+|---|---|
+| acceptance | 59/59 + prod-mode, 476 CloudEvents valid, 14/14 types, 1 webhook signature (`evidence/wave3/acceptance.txt`) |
+| D1 contract + PostgreSQL suites (host to the Alpine PostgreSQL) | 39/39 |
+| D3, 200 VU x 5 min (busy machine) | 1 005 req/s, 0 % errors; vote p50/p95/p99 144 / 486 / 1 399 ms; lag p95 2.26 s (94); server-test peak 370 MiB (`evidence/wave3/d3-load-alpine.json`) |
+| image size | server 434 -> 321 MB; postgres 706 -> 444 MB |
+| `docker stop` server | 1.21 s, exit 0 |
+
+The before/after and mixed-stack 60 s runs are in ADR-0025 and `evidence/wave3/base-ab/`. Run-to-run
+noise on the shared laptop is up to 1.5x. The stacks with the Alpine postgres averaged 1 464 req/s,
+against 1 892 for those with the Debian postgres (4 runs each); the Alpine server image costs
+nothing measurable.

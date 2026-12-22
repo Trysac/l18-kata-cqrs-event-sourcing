@@ -204,3 +204,11 @@
   test that failed before the fix), A10 (depcruise rules, mutation-checked). The Docker engine
   restarted again at 00:59 (all containers exit 255, not OOM); C: fell to 20-22 GB, so the image
   builds for the vulnerability work wait on the 25 GB gate.
+- 2026-12-22, wave 3 (02:20-05:10): the Alpine images were built at 02:26, when the gate passed
+  after five failures at 19-21 GB. Trivy found 0 findings in both images. Acceptance 59/59 and D1
+  39/39 passed on the Alpine stack. The secret scanner caught demo tokens in a k6 summary that had
+  been committed locally as evidence (E129); the commit was amended before the push. Waited
+  ~115 min for the conformance lock (02:59-04:54: l01, l04 twice, l07, veta, l01, l02). On a quiet
+  machine, interleaved A/B runs put any cost of the base change in PostgreSQL on musl (ADR-0025);
+  the change was kept because the vulnerability rule comes first, and the cost is recorded with a
+  revisit trigger.

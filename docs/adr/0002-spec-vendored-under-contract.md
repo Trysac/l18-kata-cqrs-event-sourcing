@@ -1,6 +1,6 @@
 # ADR-0002: Vendor the spec at contract/katajam-spec and license MIT on a private repo
 
-- Status: accepted (revisable-por-miguel) · confirmed (revisado por agente por delegación de Miguel 2026-12-01)
+- Status: accepted (revisable-por-miguel) · confirmed (revisado por agente por delegación de Miguel 2026-12-01) · amended by ADR-0025 (2026-12-22: the vendored `pnpm-lock.yaml` carries patch-level security bumps; every other vendored file stays byte-identical to the tag)
 - Date: 2026-12-01
 - Deciders: L18 principal engineer (agent)
 
