@@ -328,7 +328,13 @@ describe("Projector", () => {
       globalPosition: i + 1,
       type: "TeamFormed",
       schemaVersion: 1,
-      data: { teamId: `t${i}`, jamSlug: i % 2 ? "odd" : "even", name: `T${i}`, captainId: "u", at: AT },
+      data: {
+        teamId: `t${i}`,
+        jamSlug: i % 2 ? "odd" : "even",
+        name: `T${i}`,
+        captainId: "u",
+        at: AT,
+      },
       metadata: {},
       recordedAt: AT,
     }));
@@ -336,7 +342,12 @@ describe("Projector", () => {
     const odd = rm.audit("odd");
     expect(odd).toHaveLength(350);
     expect(odd[349]).toEqual({ position: 700, type: "TeamFormed", streamId: "team-t699", at: AT });
-    expect(rm.audit("even")[0]).toEqual({ position: 1, type: "TeamFormed", streamId: "team-t0", at: AT });
+    expect(rm.audit("even")[0]).toEqual({
+      position: 1,
+      type: "TeamFormed",
+      streamId: "team-t0",
+      at: AT,
+    });
     odd.pop(); // a copy: the timeline itself is not changed by its reader
     expect(rm.audit("odd")).toHaveLength(350);
   });
