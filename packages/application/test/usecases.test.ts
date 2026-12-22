@@ -1,6 +1,6 @@
 // Command side (ADR-0009, ADR-0010): handlers fold streams, ask the pure deciders and append one
 // atomic batch; the published language is translated from store events, never the reverse.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { DomainError } from "#domain/errors.ts";
 import { MemoryEventStore } from "#eventstore/memory-event-store.ts";
 import { toIntegration } from "#application/integration.ts";
@@ -92,7 +92,7 @@ describe("demo identities and jams", () => {
 
 describe("webhooks (CS3)", () => {
   it("validates the URL, the event types and the secret in order", async () => {
-    const { uc } = setup();
+    const { store, uc } = setup();
     const org = await uc.demoUser({}, "organizer", "olga");
     await uc.createJam({}, org, JAM);
     const sub = (input: { url: string; eventTypes: string[]; secret?: string }) =>
@@ -120,6 +120,10 @@ describe("webhooks (CS3)", () => {
     expect(
       await uc.webhookTargets({ type: "dev.katajam.x.Y.v1", data: { slug: "spring-jam" } }),
     ).toEqual([]);
+    // E127: the dispatcher asks once per published event; that must not reach the store
+    const heads = vi.spyOn(store, "headPosition");
+    for (let i = 0; i < 50; i++) await uc.webhookTargets({ type, data: { slug: "spring-jam" } });
+    expect(heads).not.toHaveBeenCalled();
   });
 });
 

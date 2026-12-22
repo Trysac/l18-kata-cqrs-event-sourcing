@@ -55,8 +55,8 @@ parsing every stored instant), 13.9 % in the driver's row parsing and 10.3 % in 
 | reading the log only (driver, no fold), same sessions | 6 763-9 752 ms | |
 | target | < 5 000 ms (recorded, not gated) | |
 
-The D4 rerun on the final image (`scripts/volume.ts --store postgres`, the figure ADR-0020 tracks)
-is in `docs/docker-phase.md`, wave 2 section.
+D4 on the final wave-2 code (`scripts/volume.ts --store postgres`, the figure ADR-0020 tracks):
+boot replay 14.0 s (20.2 s at `a12ce0a`), rebuild 11.2 s, heap 2 402 MB (`docs/docker-phase.md`).
 
 ## Consequences
 - + Boot about a third faster at 1 M events with two small, tested changes; the read path, the

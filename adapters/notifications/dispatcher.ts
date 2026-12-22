@@ -18,6 +18,7 @@ export class LogDispatcher {
   private readonly log: PublishedLog;
   private readonly notifiers: Notifier[];
   private running: Promise<void> = Promise.resolve();
+  private queued: Promise<void> | null = null;
   private cursor: number;
   private readonly store: CursorStore | undefined;
 
@@ -40,12 +41,22 @@ export class LogDispatcher {
   }
 
   /**
-   * Dispatches the events after the cursor; calls are serialized so each event is handed over
+   * Dispatches the events after the cursor; runs are serialized so each event is handed over
    * once. A failing notifier stops the run before the cursor passes its event, so the next
    * dispatch retries it. The chain continues from a settled promise.
+   *
+   * Calls are collapsed (E127): at most one run in flight and one queued. A call made while a run
+   * is queued shares that run, which has not started yet and so still covers every event
+   * published before the call. Without this, one run chained per HTTP response grew without
+   * bound under load (55 k pending responses retained after 90 s at 200 VU).
    */
   dispatch(): Promise<void> {
-    const run = this.running.then(() => this.drain());
+    if (this.queued) return this.queued;
+    const run = this.running.then(() => {
+      this.queued = null;
+      return this.drain();
+    });
+    this.queued = run;
     this.running = run.catch(() => undefined);
     return run;
   }

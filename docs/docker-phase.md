@@ -170,3 +170,34 @@ conformance lock; context files in `evidence/docker-phase/`.
   snapshot was measured too slow (`evidence/volume/snapshot-probe.txt`).
 - Other stacks: l07-aforo (3 containers) was up when D3 started; only l18-dp during D4. Host memory
   91-97 % (WSL page cache; 16 GB available inside WSL); no errors, no OOM kills.
+
+## Wave 2 (ADR-0023, ADR-0024, E125-E127) — 2026-12-21
+
+Miguel's green light for the wave-2 backlog. Same stack and digests; image rebuilt three times
+under the image build lock with the 25 GB gate (34, 34 and 32 GB free; vhdx 47.9 GB); every timed
+run held the conformance lock. Context files and figures in `evidence/docker-phase/` and
+`evidence/wave2/`.
+
+| run | before (`a12ce0a`, 2026-12-17) | wave 2 final image | target |
+|---|---|---|---|
+| acceptance on the stack | 59/59 + prod-mode | 59/59 + prod-mode, 476 CloudEvents valid, 14/14 types, 1 webhook signature | 59/59 |
+| D1 contract + PostgreSQL suites (host, PG 17) | | 38/38 | |
+| D3 throughput / errors (200 VU x 5 min) | 166.5 req/s / 0 % | 1 336.9 req/s / 0 % (402 767 requests, 286 309 events) | |
+| D3 vote p50 / p95 / p99 | 1.67 / 2.42 / 3.91 s | 148 / 302 / 454 ms | p95 < 100 ms: **not met in the container** |
+| D3 leaderboard read p95 | 20.7 ms | 197.6 ms | |
+| D3 leaderboard_live lag p50 / p95 | 7.0 / 15.7 ms (45) | 92.2 / 214.7 ms (123) | p95 < 500 ms: **met** |
+| D3 server-test memory peak | | 457 MiB (2 GiB limit) | |
+| D4 boot replay, 1 001 805 events | 20.2 s | 14.0 s | < 5 s: recorded, not gated (ADR-0024) |
+| D4 rebuild / bulk load | 15.0 s / 41.8 s | 11.2 s / 34.3 s | |
+| `docker stop` of a Node PID 1 | 3.5 s and exit 137 (killed; plain node image, no handler, 2 runs) | 0.53 s and exit 0 (server image, 2 runs) | |
+
+- The same code on the host server (same PostgreSQL container, 200 VU) meets the vote target:
+  60 s runs 61-92 ms p95 at 4 119-4 669 req/s; 90 s run 85.8 ms p95 at 4 265.6 req/s
+  (`evidence/wave2/`). In the container the vote p95 is 302 ms and the leaderboard read, which
+  takes no lock, is also slower (198 ms p95), so the extra time is not the lane. The difference
+  between host and container (one Node process in the WSL VM, requests through the Docker Desktop
+  port forward) was not broken down in this run.
+- The first two D3 attempts on the wave-2 image died with a V8 heap out-of-memory after ~137 k
+  events (E127): a dispatcher run chained per response, one head query per published event.
+  Fixed, then the 5 min run held 457 MiB.
+- D4 heap after boot: 2 402 MB (2 237 MB before).

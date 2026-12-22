@@ -187,3 +187,12 @@
   the target is recorded, not gated; option 2 waits for a second node. A token-verify cache was
   measured and reverted (no gain at 200 VU). ADR-0023 pushed as 3d8791c (host 200 VU vote p95
   7.0 s -> 61-92 ms).
+- Wave 2, final image (22:40): the first two D3 attempts killed the test server (V8 heap OOM at
+  ~137 k events). A heap snapshot of a host server with a 320 MB heap showed 55-59 k finished
+  responses retained through the dispatcher's promise chain: one run chained per response, one
+  head query per published event in `webhookTargets`. Fixed (E127) together with an unbounded
+  OTLP exporter; the same host check then ran 90 s at 4 265.6 req/s with 276 k events. Final
+  image: acceptance 59/59, D3 1 336.9 req/s, vote p95 302 ms (host 61-92 ms; the container gap is
+  left open in STATE.md), lag p95 215 ms, 457 MiB peak; D4 boot 14.0 s. `docker stop` 3.5 s with
+  exit 137 -> 0.53 s with exit 0. Lock waits: l08 held the conformance lock 17:41-~18:47 (over 60
+  minutes); the PostgreSQL container exited with 255 at 18:56 on a Docker engine restart.

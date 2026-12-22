@@ -1,5 +1,5 @@
 {
-  "measuredAt": "2026-12-17T22:20:34.653Z",
+  "measuredAt": "2026-12-22T02:06:32.293Z",
   "runner": {
     "os": "win32 10.0.26300",
     "cpu": "AMD Ryzen 7 4800H with Radeon Graphics",
@@ -15,28 +15,28 @@
     "seedEvents": 4089
   },
   "bulkLoad": {
-    "ms": 41829,
+    "ms": 34254,
     "batches": 201
   },
   "rebuild": {
     "projection": "jam_view (the fold builds every projection; the digest covers jam_view)",
-    "ms": 14955,
-    "eventsPerSecond": 66988,
-    "digest": "239bde1824d8e6aa14eb432181bfe97bcab4044f3738314ea9b10966add0e806"
+    "ms": 11196,
+    "eventsPerSecond": 89479,
+    "digest": "dabf9ea1364a41b4e4c2ddb58af5231cd7ad5acabdf096bedc0e921e1a2dd705"
   },
   "boot": {
-    "ms": 20232,
+    "ms": 14005,
     "thresholdMs": 5000,
     "overThreshold": true
   },
-  "heapMb": 2237,
+  "heapMb": 2402,
   "snapshot": {
     "streamEvents": 10000,
     "every": 100,
     "snapshotVersion": 10000,
     "tailEvents": 0,
-    "fullFoldMs": 126.81,
-    "snapshotFoldMs": 5.8,
+    "fullFoldMs": 113.12,
+    "snapshotFoldMs": 5.54,
     "equal": true,
     "usedByHandlers": false
   }

@@ -816,13 +816,17 @@ export function createUseCases(d: Dependencies) {
       });
     },
 
-    /** The subscriptions that want this published event: same jam, listed type. */
+    /**
+     * The subscriptions that want this published event: same jam, listed type. The event comes
+     * from this process's feed, so the index has already folded it and every subscription before
+     * it; no head query per event (E127: one per event serialized the dispatcher below the event
+     * rate under load).
+     */
     async webhookTargets(event: Record<string, unknown>): Promise<WebhookTarget[]> {
       const data = (event.data ?? {}) as Record<string, unknown>;
       const slug = data.slug ?? data.jamSlug;
       if (typeof slug !== "string" || typeof event.type !== "string") return [];
       const type = event.type;
-      await fresh();
       return [...index.webhooks.values()]
         .filter((w) => w.jamSlug === slug && w.eventTypes.includes(type))
         .map((w) => ({ webhookId: w.webhookId, url: w.url, secret: w.secret }));

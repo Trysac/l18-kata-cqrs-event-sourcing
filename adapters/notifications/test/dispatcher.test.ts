@@ -77,6 +77,37 @@ describe("log dispatcher", () => {
     await Promise.all([d.dispatch(), d.dispatch(), d.dispatch()]);
     expect(seen).toEqual(["A", "B", "C"]);
   });
+
+  it("collapses calls into one run in flight and one queued, and still covers each call (E127)", async () => {
+    const log = new Log();
+    let reads = 0;
+    const counted: PublishedLog = {
+      events: (after) => {
+        reads++;
+        return log.events(after);
+      },
+    };
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const seen: string[] = [];
+    const d = new LogDispatcher(counted, [
+      {
+        notify: async (e) => {
+          if (e.type === "A") await gate; // the first run stalls on A
+          seen.push(String(e.type));
+        },
+      },
+    ]);
+    log.add("A");
+    const first = d.dispatch();
+    await new Promise((r) => setTimeout(r, 0)); // the first run has read [A] and waits
+    log.add("B"); // published while the first run is in flight
+    const calls = Array.from({ length: 1000 }, () => d.dispatch());
+    release();
+    await Promise.all([first, ...calls]);
+    expect(seen).toEqual(["A", "B"]); // B reached by the queued run every later call shares
+    expect(reads).toBe(2);
+  });
 });
 
 describe("log notifier", () => {

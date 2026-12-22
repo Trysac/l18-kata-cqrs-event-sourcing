@@ -12,6 +12,10 @@ export interface OtlpOptions {
   /** Flush period (default 2 s) and batch size that forces a flush (default 200). */
   intervalMs?: number;
   maxBatch?: number;
+  /** Spans kept while an export is in flight; newer ones are dropped and counted (default 2048). */
+  maxQueue?: number;
+  /** Per-export timeout (default 10 s). */
+  timeoutMs?: number;
 }
 
 export interface Span {
@@ -56,27 +60,54 @@ export function exportBody(serviceName: string, spans: Span[]) {
 
 const nanos = (ms: number) => (BigInt(Math.round(ms * 1000)) * 1000n).toString();
 
-/** Adds the span hooks to the app and returns the closer that flushes the last batch. */
+/**
+ * Adds the span hooks to the app and returns the closer that flushes the last batch.
+ *
+ * Memory stays bounded whatever the collector does (E127): one export in flight, each with a
+ * timeout, and at most `maxQueue` spans waiting; spans beyond that are dropped and counted, as the
+ * OpenTelemetry SDK's batch processor does. Tracing never holds requests or the heap hostage.
+ */
 export function registerTracing(app: FastifyInstance, o: OtlpOptions): () => Promise<void> {
   let batch: Span[] = [];
+  let dropped = 0;
+  let inFlight: Promise<void> | null = null;
+  const maxBatch = o.maxBatch ?? 200;
+  const maxQueue = o.maxQueue ?? 2048;
   const url = new URL("/v1/traces", o.endpoint).toString();
   const started = new WeakMap<object, { at: number; traceId: string; parentSpanId?: string }>();
 
-  const flush = async () => {
-    if (batch.length === 0) return;
-    const spans = batch;
-    batch = [];
+  const exportOnce = async (spans: Span[]) => {
     try {
       // the collector is a sibling container on the compose network (plain HTTP by design)
       const res = await fetch(url, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(exportBody(o.serviceName, spans)),
+        signal: AbortSignal.timeout(o.timeoutMs ?? 10_000),
       });
+      await res.body?.cancel();
       if (!res.ok) console.error(`otlp export: HTTP ${res.status}`);
     } catch (e) {
       console.error("otlp export failed", (e as Error).message);
     }
+  };
+  /** Exports what is queued, one request at a time, until the queue is empty. */
+  const flush = (): Promise<void> => {
+    if (inFlight) return inFlight;
+    if (batch.length === 0) return Promise.resolve();
+    inFlight = (async () => {
+      while (batch.length > 0) {
+        const spans = batch.splice(0, maxBatch);
+        await exportOnce(spans);
+      }
+      if (dropped > 0) {
+        console.error(`otlp export: ${dropped} spans dropped (collector slower than requests)`);
+        dropped = 0;
+      }
+    })().finally(() => {
+      inFlight = null;
+    });
+    return inFlight;
   };
   const timer = setInterval(() => void flush(), o.intervalMs ?? 2000);
   timer.unref();
@@ -90,6 +121,10 @@ export function registerTracing(app: FastifyInstance, o: OtlpOptions): () => Pro
   app.addHook("onResponse", async (req, reply) => {
     const s = started.get(req);
     if (!s) return;
+    if (batch.length >= maxQueue) {
+      dropped++;
+      return;
+    }
     const end = performance.timeOrigin + performance.now();
     const route = req.routeOptions.url ?? "unmatched";
     batch.push({
@@ -107,7 +142,7 @@ export function registerTracing(app: FastifyInstance, o: OtlpOptions): () => Pro
       ],
       status: { code: reply.statusCode >= 500 ? 2 : 0 },
     });
-    if (batch.length >= (o.maxBatch ?? 200)) void flush();
+    if (batch.length >= maxBatch) void flush();
   });
 
   return async () => {

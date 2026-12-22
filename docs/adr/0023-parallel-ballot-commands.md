@@ -86,6 +86,12 @@ it did not pay off measurably and was reverted (wave-2 rule).
 Container figures (the D3 gate: final image, 200 VU x 5 min) are in `docs/docker-phase.md`
 (wave 2 section).
 
+On the compose stack (final wave-2 image, 200 VU x 5 min, `docs/docker-phase.md`): 1 336.9 req/s
+(166.5 before), vote p95 302 ms (2.42 s before), lag p95 215 ms, 0 % errors. The vote target is met
+by the host server and not by the container; the lock-free leaderboard read is slower there too
+(198 ms p95), so the gap is outside the lane and is left open. The first container runs also
+exposed E127 (dispatcher backlog), fixed before these figures.
+
 ## Consequences
 - + Votes scale with the group size instead of one lane; the head and catch-up reads no longer
   queue on the 10-connection pool.
