@@ -23,13 +23,16 @@ dependency-cruiser (`.dependency-cruiser.cjs`) enforces, with severity error in 
 | Rule | Meaning |
 |---|---|
 | `deciders-are-pure` | `packages/domain` imports nothing outside itself |
-| `projections-only-domain` | projections import only domain (plus type-only imports of the store envelope) |
+| `projections-only-domain` | projections import only domain and the event store |
+| `projections-see-the-store-as-types` | ... and the event store only type-only (the envelope; erased in the browser build) |
 | `eventstore-is-generic` | the event store knows no KataJam type |
 | `application-through-ports` | application imports no adapter, app, CLI or `packages/shared`; it reaches them through ports |
 | `core-is-node-free` | domain, eventstore, projections and application import no `node:` module |
 | `viewer-runs-the-core-only` | the replay viewer imports only the four core packages and the vendored seed snapshot |
 | `adapters-do-not-know-each-other` | no adapter imports another |
 | `core-does-not-know-the-apps` | production code in `packages/` and `adapters/` never imports `apps/` or `cli/` |
+| `cli-composes-pg-and-the-server` | of the adapters and apps, the CLI uses only `adapters/pg` and `apps/server` |
+| `apps-do-not-know-the-cli` | no app imports `cli/` |
 | `shared-is-technical` | `packages/shared` has no domain import |
 | `no-circular`, `not-to-unresolvable` | no cycles, no broken imports |
 

@@ -201,3 +201,36 @@ run held the conformance lock. Context files and figures in `evidence/docker-pha
   events (E127): a dispatcher run chained per response, one head query per published event.
   Fixed, then the 5 min run held 457 MiB.
 - D4 heap after boot: 2 402 MB (2 237 MB before).
+
+### D3 amendment: where the container gap comes from (2026-12-21/22)
+
+The final-image D3 (vote p95 302 ms) was broken down with 60 s and 5 min runs at 200 VU, each
+under the conformance lock (`evidence/wave2/d3-breakdown/summary.txt` and the JSON files beside
+it). Other agents' stacks ran at the same time, so compare runs of the same session only.
+
+| factor | measured (60 s unless noted) | share of the gap |
+|---|---|---|
+| CPU and memory limits | no CPU limit (`NanoCpus=0`); Node sees 16 CPUs (`os.availableParallelism`); `UV_THREADPOOL_SIZE` unset (4; pg and the ES256 verify do not use it); container 2 GiB | none: nothing throttles the container |
+| Heap and GC | heap limit 1 072 MB in the container vs 4 192 MB on the host; over 5 min GC took 5.5 s (container) vs 5.3 s (host), max pause 44 ms vs 39 ms | none: ~2 % of the time in both |
+| Docker Desktop port forward | k6 on the Windows host: 2 503 req/s, vote p95 110 ms; k6 in the server's network namespace: 3 099 req/s, 88 ms | ~20 ms p95, ~20 % of the throughput |
+| OTLP exporter (Jaeger) | on: 2 483-2 503 req/s, vote p95 110 ms (3 runs); off: 2 865 req/s, 98 ms | ~12 ms p95, ~13 % of the throughput |
+| Node inside the WSL VM vs on Windows | container without port forward 3 099 req/s, 88 ms vs host server 4 970 req/s, 59 ms | the rest |
+| Run length and machine load | host server: 60 s 4 970 req/s, 59 ms; 5 min (busier machine) 2 347 req/s, 194 ms; container 5 min in the same session 573 req/s, 710 ms | both degrade over 5 min; the container more |
+
+Decision (D3 amendment): **no change kept**.
+- Nothing throttles the container and GC is not the cause, so there is no limit or heap setting
+  to change.
+- The port forward is part of how D3 is measured from the host.
+- Tracing is part of the D2 stack, and the exporter is already bounded (E127). Sampling spans to
+  win back ~13 % would trade observability for a benchmark.
+
+The vote target is met on the host in 60 s runs (59-70 ms) and in the container without the port
+forward (88 ms). It is **not met** over the full 5 min profile on this shared laptop, in the
+container or on the host. Why both degrade over 5 min, more in the container and more when the
+machine is busy, is the open item left in STATE.md.
+
+Dispatcher off the request path (wave-3 item 4): the host A/B shows no cost. With the dispatch
+after every response: 4 368.5 req/s, vote p95 70.0 ms. With no dispatch at all: 4 410.5 and
+4 374.2 req/s, 70.7 and 70.2 ms. Since E127 collapsed the runs, the hook costs nothing
+measurable, so it stays (the first hook run, 2 709.6 req/s, was a warm-up on a busy machine and
+was repeated).

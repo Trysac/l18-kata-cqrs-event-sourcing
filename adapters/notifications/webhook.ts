@@ -25,7 +25,22 @@ export interface WebhookNotifierOptions {
   concurrency?: number;
   /** Deliveries waiting for a slot (default 1,000); beyond it a new delivery is dropped and counted. */
   maxQueued?: number;
+  /** Where a lost delivery is reported (default `console.error`). */
+  report?: (message: string) => void;
 }
+
+/** A delivery that was not delivered: the queue was full, or every attempt failed (review C1). */
+export interface DeadLetter {
+  deliveryId: string;
+  webhookId: string;
+  eventId: string;
+  reason: "queue-full" | "gave-up";
+  detail: string;
+  attempts: number;
+}
+
+/** Dead letters kept for inspection; the counters keep the totals. */
+export const DEAD_LETTERS_KEPT = 100;
 
 export class WebhookNotifier implements Notifier {
   private readonly targets: (event: Record<string, unknown>) => Promise<WebhookTarget[]>;
@@ -39,8 +54,13 @@ export class WebhookNotifier implements Notifier {
   private active = 0;
   private idleWaiters: (() => void)[] = [];
   private delivered = 0;
+  private readonly report: (message: string) => void;
   /** Deliveries dropped because the queue was full. */
   dropped = 0;
+  /** Deliveries given up after every attempt failed. */
+  gaveUp = 0;
+  /** The last `DEAD_LETTERS_KEPT` lost deliveries, oldest first. */
+  readonly deadLetters: DeadLetter[] = [];
 
   constructor(
     targets: (event: Record<string, unknown>) => Promise<WebhookTarget[]>,
@@ -54,6 +74,31 @@ export class WebhookNotifier implements Notifier {
     this.sleep = opts.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
     this.concurrency = opts.concurrency ?? 4;
     this.maxQueued = opts.maxQueued ?? 1000;
+    this.report = opts.report ?? ((m) => console.error(m));
+  }
+
+  /** Lost deliveries are counted, kept and logged; never silent (review C1). */
+  private lose(
+    delivery: WebhookDelivery,
+    reason: DeadLetter["reason"],
+    detail: string,
+    attempts: number,
+  ) {
+    if (reason === "queue-full") this.dropped += 1;
+    else this.gaveUp += 1;
+    const eventId = delivery.headers["katajam-event-id"] ?? eventIdOf(delivery.body);
+    if (this.deadLetters.length >= DEAD_LETTERS_KEPT) this.deadLetters.shift();
+    this.deadLetters.push({
+      deliveryId: delivery.id,
+      webhookId: delivery.webhookId,
+      eventId,
+      reason,
+      detail,
+      attempts,
+    });
+    this.report(
+      `webhook delivery lost: ${reason} webhook=${delivery.webhookId} event=${eventId} delivery=${delivery.id} attempts=${attempts}: ${detail}`,
+    );
   }
 
   async notify(event: Record<string, unknown>): Promise<void> {
@@ -82,7 +127,7 @@ export class WebhookNotifier implements Notifier {
 
   private enqueue(delivery: WebhookDelivery): void {
     if (this.waiting.length >= this.maxQueued) {
-      this.dropped += 1;
+      this.lose(delivery, "queue-full", `${this.maxQueued} deliveries already waiting`, 0);
       return;
     }
     this.waiting.push(delivery);
@@ -104,15 +149,27 @@ export class WebhookNotifier implements Notifier {
   }
 
   private async deliver(delivery: WebhookDelivery): Promise<void> {
+    let last = "";
     for (let attempt = 0; attempt < this.attempts; attempt++) {
       if (attempt > 0) await this.sleep(this.baseDelayMs * 2 ** (attempt - 1));
       try {
         await this.transport.send(delivery);
         return;
-      } catch {
-        // retried below; the last failure is dropped so one dead endpoint never blocks the outbox
+      } catch (e) {
+        // retried below; after the last attempt the delivery is given up (counted, kept, logged)
+        // so one dead endpoint never blocks the outbox
+        last = e instanceof Error ? e.message : String(e);
       }
     }
+    this.lose(delivery, "gave-up", last, this.attempts);
+  }
+}
+
+function eventIdOf(body: string): string {
+  try {
+    return String((JSON.parse(body) as { id?: unknown }).id ?? "");
+  } catch {
+    return "";
   }
 }
 

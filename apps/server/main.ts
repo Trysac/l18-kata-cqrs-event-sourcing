@@ -183,6 +183,13 @@ export async function createServer(
   const chassis = createChassis<User>({
     kata: "l18-kata-cqrs-event-sourcing",
     architecture: "cqrs-event-sourcing",
+    // review C1: a lost webhook delivery is visible, not silent
+    metrics: () => [
+      "# HELP katajam_webhook_deliveries_lost_total Webhook deliveries not delivered, by reason.",
+      "# TYPE katajam_webhook_deliveries_lost_total counter",
+      `katajam_webhook_deliveries_lost_total{reason="queue-full"} ${webhooks.dropped}`,
+      `katajam_webhook_deliveries_lost_total{reason="gave-up"} ${webhooks.gaveUp}`,
+    ],
     consistency: "eventual",
     testMode: opts.testMode,
     clock,

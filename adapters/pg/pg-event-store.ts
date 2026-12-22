@@ -87,6 +87,26 @@ const toStored = (r: EventRow): StoredEvent => ({
 const isUniqueViolation = (e: unknown) =>
   typeof e === "object" && e !== null && (e as { code?: string }).code === "23505";
 
+/**
+ * The append of a batch that a unique violation belongs to (review C2): the first stream whose
+ * version moved past what the batch expected; if none did (the winner rolled back meanwhile), the
+ * stream named in PostgreSQL's `Key (stream_id, stream_version)=(id, n)` detail; else the first.
+ */
+export function conflictOf(
+  batch: readonly StreamAppend[],
+  versions: readonly number[],
+  detail?: string,
+): [StreamAppend, number] {
+  const moved = batch.findIndex((b, i) => versions[i] !== b.expectedVersion);
+  if (moved >= 0) return [batch[moved]!, versions[moved]!];
+  const named = /\(stream_id, stream_version\)=\((.+), \d+\)/.exec(detail ?? "")?.[1];
+  const i = Math.max(
+    0,
+    batch.findIndex((b) => b.streamId === named),
+  );
+  return [batch[i]!, versions[i]!];
+}
+
 export class PgEventStore implements EventStore {
   private readonly db: Kysely<Db>;
   private readonly listeners = new Listeners();
@@ -148,13 +168,11 @@ export class PgEventStore implements EventStore {
             });
     } catch (e) {
       if (isUniqueViolation(e)) {
-        // a concurrent writer won between our version check and the insert
-        const b = batch[0]!;
-        throw new ConcurrencyError(
-          b.streamId,
-          b.expectedVersion,
-          await this.streamVersion(b.streamId),
-        );
+        // a concurrent writer won between our version check and the insert (review C2: name the
+        // stream that lost, not the first of the batch)
+        const versions = await Promise.all(batch.map((b) => this.streamVersion(b.streamId)));
+        const [b, actual] = conflictOf(batch, versions, (e as { detail?: string }).detail);
+        throw new ConcurrencyError(b.streamId, b.expectedVersion, actual);
       }
       throw e;
     }

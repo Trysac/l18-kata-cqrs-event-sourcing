@@ -196,3 +196,11 @@
   left open in STATE.md), lag p95 215 ms, 457 MiB peak; D4 boot 14.0 s. `docker stop` 3.5 s with
   exit 137 -> 0.53 s with exit 0. Lock waits: l08 held the conformance lock 17:41-~18:47 (over 60
   minutes); the PostgreSQL container exited with 255 at 18:56 on a Docker engine restart.
+- 2026-12-22, wave 2 close and wave 3 (00:00-02:20): D3 gap broken down (docs/docker-phase.md, D3
+  amendment): no CPU limit, GC ~2 % in both, port forward ~20 ms and OTLP ~12 ms of vote p95 at
+  60 s, Node in the VM the rest; no change kept. The webhook dispatcher stays on onResponse (host
+  A/B: no measurable cost). Wave 3: ADR-0019 accepted (delegated by Miguel); T17 closed: C1
+  (lost deliveries counted, kept, logged, in /metrics), C2 (E128, confirmed by a PostgreSQL race
+  test that failed before the fix), A10 (depcruise rules, mutation-checked). The Docker engine
+  restarted again at 00:59 (all containers exit 255, not OOM); C: fell to 20-22 GB, so the image
+  builds for the vulnerability work wait on the 25 GB gate.

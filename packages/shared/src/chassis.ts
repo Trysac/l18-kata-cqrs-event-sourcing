@@ -162,6 +162,8 @@ export class MemoryIdempotencyStore implements IdempotencyStore {
 export interface ChassisOptions<U extends Caller> {
   kata: string;
   architecture: string;
+  /** More Prometheus lines for /metrics (HELP, TYPE and samples), e.g. webhook losses. */
+  metrics?: () => string[];
   /** Read-your-writes guarantee advertised by /api/v1/meta (default "strong"). */
   consistency?: "strong" | "eventual";
   testMode: boolean;
@@ -378,6 +380,7 @@ export function createChassis<U extends Caller>(opts: ChassisOptions<U>): Chassi
       "# HELP http_server_requests_total HTTP requests served.",
       "# TYPE http_server_requests_total counter",
       ...[...counters.entries()].map(([k, v]) => `http_server_requests_total{${k}} ${v}`),
+      ...(opts.metrics?.() ?? []),
       "",
     ].join("\n");
   });

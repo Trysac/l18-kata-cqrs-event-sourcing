@@ -21,6 +21,14 @@ const req = (method: string, url: string, body?: unknown, token?: string) =>
   });
 
 describe("server", () => {
+  it("exposes lost webhook deliveries in /metrics (review C1)", async () => {
+    server = await createServer({ testMode: true, store: "memory" });
+    const res = await req("GET", "/metrics");
+    expect(res.statusCode).toBe(200);
+    expect(res.body).toContain('katajam_webhook_deliveries_lost_total{reason="queue-full"} 0');
+    expect(res.body).toContain('katajam_webhook_deliveries_lost_total{reason="gave-up"} 0');
+  });
+
   it("declares eventual consistency in meta", async () => {
     server = await createServer({ testMode: true, store: "memory" });
     const res = await req("GET", "/api/v1/meta");

@@ -1,0 +1,24 @@
+# D3 gap breakdown, 2026-12-21/22, every run under the conformance lock; 200 VU judging-rush; figures from the JSON files beside this one
+## container limits and Node's view (server-test, final wave-2 image)
+NanoCpus=0 CpuQuota=0 Memory=2147483648
+{"availableParallelism":16,"cpus":16,"uvThreadpool":"unset (4)","heapLimitMb":1072,"constrainedMemoryMb":2048}
+## GC over 5 min (--trace-gc): container (heap limit 1072 MB) then host (4192 MB)
+G5.json 573.1 174178 0 vote [279.0, 709.7, 3752.2] lb p95 364.7 lag 192.13 2567.65 85
+Scavenge: n=801 total=4.8s max=19ms
+Mark-Compact: n=51 total=0.7s max=44ms
+H5.json 2347.2 708222 0 vote [72.3, 193.5, 741.7] lb p95 84.8 lag 29.47 75.68 190
+Scavenge: n=1247 total=5.1s max=16ms
+Mark-Compact: n=24 total=0.2s max=39ms
+## all runs: file req/s requests error% vote[p50,p95,p99] lb-p95 lag p50 p95 (samples)
+# 60 s, k6 = spec-pinned k6 2.3.0 unless noted, same session 23:29-23:37 unless noted
+A.json (container, k6 on the Windows host through the Docker Desktop port forward) 2503.1 152933 0 vote [80.9, 110.2, 131.3] lb p95 82.4 lag 58.44 84.26 30
+D (container, k6 2.3.0 in the server's network namespace: no port forward; k6 summary only, no lag probe) rps 3099.4 vote {'p(99)': 104.7, 'med': 65.7, 'p(95)': 88.1} lb {'med': 51.6, 'p(95)': 69.6, 'p(99)': 80.0} failed 0
+(repeat of A: the OTLP-off override was not applied in that session) 2489.4 152419 0 vote [81.3, 109.6, 131.0] lb p95 81.4 lag 57.18 79.37 30
+(repeat of A, second time) 2482.8 151812 0 vote [81.2, 110.4, 130.4] lb p95 83.9 lag 55.48 81.06 30
+E.json (container, OTLP exporter off, 00:53 session) 2864.6 175124 0 vote [70.1, 98.3, 120.0] lb p95 73.2 lag 45.42 2251.37 32
+H.json (host server, no OTLP, k6 on the host) 4969.8 303545 0 vote [44.3, 59.4, 75.6] lb p95 34.3 lag 17.56 20.94 47
+# dispatcher A/B on the host server, 60 s each, 02:01-02:09 (hook = dispatch after every response; off = no dispatch at all)
+disp1.json 2709.6 169468 0 vote [69.4, 152.2, 286.8] lb p95 82.4 lag 30.91 60.79 43
+nodisp1.json 4410.5 269843 0 vote [48.8, 70.7, 91.7] lb p95 40.2 lag 18.77 26.85 46
+disp2.json 4368.5 267787 0 vote [49.5, 70.0, 90.2] lb p95 39.1 lag 18.12 26.37 46
+nodisp2.json 4374.2 267801 0 vote [49.3, 70.2, 89.9] lb p95 38.9 lag 18.14 28.82 46

@@ -86,6 +86,37 @@ describe.skipIf(!ON)("PostgreSQL 17 event store (D1)", { timeout: 30_000 }, () =
   });
 });
 
+describe.skipIf(!ON)(
+  "racing multi-stream batches on PostgreSQL 17 (review C2)",
+  { timeout: 60_000 },
+  () => {
+    it("a lost race is reported against the contended stream, never the first of the batch", async () => {
+      const { owner, app } = await resetPostgres();
+      closers.push(() => owner.destroy());
+      const s = openPostgresEventStore(app);
+      closers.push(s.close);
+      const ev = [{ type: "X", data: {} }];
+      const lost: string[] = [];
+      for (let round = 0; round < 40; round++) {
+        // two writers, each with its own uncontended first stream, race for the same version of `shared`
+        const results = await Promise.allSettled(
+          ["a", "b"].map((w) =>
+            s.store.appendBatch([
+              { streamId: `own-${w}-${round}`, expectedVersion: 0, events: ev },
+              { streamId: `shared-${round}`, expectedVersion: 0, events: ev },
+            ]),
+          ),
+        );
+        expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+        for (const r of results)
+          if (r.status === "rejected") lost.push((r.reason as { streamId: string }).streamId);
+      }
+      expect(lost).toHaveLength(40);
+      expect(lost.every((id) => id.startsWith("shared-"))).toBe(true);
+    });
+  },
+);
+
 describe.skipIf(!ON)("ballot commands on PostgreSQL 17 (ADR-0023)", { timeout: 60_000 }, () => {
   it("concurrent votes, repeats included, all answered; the log and the feed stay in order", async () => {
     const { owner, app } = await resetPostgres();

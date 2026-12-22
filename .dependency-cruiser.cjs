@@ -13,11 +13,19 @@ module.exports = {
     },
     {
       name: "projections-only-domain",
-      comment: "Projections are pure folds over domain events; they also run in the browser.",
+      comment:
+        "Projections are pure folds over domain events; they also run in the browser. The only other import allowed is the event-store envelope, type-only (review A10).",
       severity: "error",
       from: { path: "^packages/projections/src/" },
-      // type-only imports of the event-store envelope are erased before they reach the browser
-      to: { pathNot: "^packages/(projections|domain)/src/", dependencyTypesNot: ["type-only"] },
+      to: { pathNot: "^packages/(projections|domain|eventstore)/src/" },
+    },
+    {
+      name: "projections-see-the-store-as-types",
+      comment:
+        "Type-only imports of the event-store envelope are erased before they reach the browser; a value import is not (review A10).",
+      severity: "error",
+      from: { path: "^packages/projections/src/" },
+      to: { path: "^packages/eventstore/src/", dependencyTypesNot: ["type-only"] },
     },
     {
       name: "eventstore-is-generic",
@@ -65,6 +73,20 @@ module.exports = {
       severity: "error",
       from: { path: "^(packages|adapters)/", pathNot: "/test/" },
       to: { path: "^(apps|cli)/" },
+    },
+    {
+      name: "cli-composes-pg-and-the-server",
+      comment:
+        "The CLI is the second composition root (ADR-0013): of the adapters and apps it uses only the PostgreSQL store and the server's composition (review A10).",
+      severity: "error",
+      from: { path: "^cli/", pathNot: "/test/" },
+      to: { path: "^(adapters|apps)/", pathNot: "^(adapters/pg|apps/server)/" },
+    },
+    {
+      name: "apps-do-not-know-the-cli",
+      severity: "error",
+      from: { path: "^apps/" },
+      to: { path: "^cli/" },
     },
     {
       name: "shared-is-technical",

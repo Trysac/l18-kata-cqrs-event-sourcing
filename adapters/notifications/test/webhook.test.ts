@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { signWebhook, type WebhookDelivery } from "#shared/webhook-signature.ts";
 import {
   CapturingTransport,
+  DEAD_LETTERS_KEPT,
   WebhookNotifier,
   type WebhookTransport,
 } from "#adapters/notifications/webhook.ts";
@@ -72,7 +73,10 @@ describe("webhook notifier (CS3)", () => {
 
     waits.length = 0;
     const dead: WebhookTransport = { send: async () => Promise.reject(new Error("down")) };
-    const giving = new WebhookNotifier(async () => [target], dead, { sleep });
+    const giving = new WebhookNotifier(async () => [target], dead, {
+      sleep,
+      report: () => undefined,
+    });
     await expect(giving.notify(event)).resolves.toBeUndefined();
     await giving.idle();
     expect(waits).toEqual([500, 1000, 2000]);
@@ -95,6 +99,7 @@ describe("webhook notifier (CS3)", () => {
     const notifier = new WebhookNotifier(async () => targets, slow, {
       concurrency: 2,
       maxQueued: 2,
+      report: () => undefined,
     });
     // notify returns while every delivery is still pending
     await notifier.notify(event);
@@ -104,5 +109,60 @@ describe("webhook notifier (CS3)", () => {
     await notifier.idle();
     expect(peak).toBe(2);
     expect(inFlight).toBe(0);
+  });
+
+  it("counts, keeps and reports every lost delivery: give-up and overflow (review C1)", async () => {
+    const reports: string[] = [];
+    const dead: WebhookTransport = { send: async () => Promise.reject(new Error("HTTP 503")) };
+    const giving = new WebhookNotifier(async () => [target], dead, {
+      sleep: async () => undefined,
+      report: (m) => reports.push(m),
+    });
+    await giving.notify(event);
+    await giving.idle();
+    expect(giving.gaveUp).toBe(1);
+    expect(giving.deadLetters).toEqual([
+      {
+        deliveryId: "dlv_000001",
+        webhookId: "whk_1",
+        eventId: "evt_000001",
+        reason: "gave-up",
+        detail: "HTTP 503",
+        attempts: 4,
+      },
+    ]);
+    expect(reports).toEqual([expect.stringMatching(/gave-up webhook=whk_1 event=evt_000001/)]);
+
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const held: WebhookTransport = { send: () => gate };
+    const targets = Array.from({ length: 4 }, (_, i) => ({ ...target, webhookId: `whk_${i}` }));
+    const full = new WebhookNotifier(async () => targets, held, {
+      concurrency: 1,
+      maxQueued: 1,
+      report: (m) => reports.push(m),
+    });
+    await full.notify(event);
+    expect(full.dropped).toBe(2);
+    expect(full.deadLetters.map((d) => [d.webhookId, d.reason])).toEqual([
+      ["whk_2", "queue-full"],
+      ["whk_3", "queue-full"],
+    ]);
+    expect(reports.filter((m) => m.includes("queue-full"))).toHaveLength(2);
+    release();
+    await full.idle();
+  });
+
+  it("keeps only the last dead letters", async () => {
+    const dead: WebhookTransport = { send: async () => Promise.reject(new Error("down")) };
+    const n = new WebhookNotifier(async () => [target], dead, {
+      attempts: 1,
+      report: () => undefined,
+    });
+    for (let i = 0; i < DEAD_LETTERS_KEPT + 5; i++) await n.notify({ ...event, id: `evt_${i}` });
+    await n.idle();
+    expect(n.gaveUp).toBe(DEAD_LETTERS_KEPT + 5);
+    expect(n.deadLetters).toHaveLength(DEAD_LETTERS_KEPT);
+    expect(n.deadLetters[0]!.eventId).toBe("evt_5");
   });
 });

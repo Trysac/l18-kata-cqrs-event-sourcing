@@ -1,6 +1,7 @@
 # ADR-0019: Change scenarios were built with the base; each change branch turns one on and measures it
 
-- Status: accepted · revisable-por-miguel (deviates from the "change after base" measurement intent)
+- Status: accepted (deviates from the "change after base" measurement intent; the change figures are labelled non-comparable)
+- Accepted (decision delegated by Miguel, 2026-12-22): kept as built. The ADR labels the change-group figures honestly as not comparable with L13's change-after-base measurements; deleting reviewed, tested code only to re-add it as a diff would manufacture a measurement and lose the review, which is worse.
 - Date: 2026-12-01
 - Feature: F010 (SPEC §2, contract `change-scenarios/README.md`)
 
