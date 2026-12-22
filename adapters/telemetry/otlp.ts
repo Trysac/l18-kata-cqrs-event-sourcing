@@ -68,7 +68,7 @@ const nanos = (ms: number) => (BigInt(Math.round(ms * 1000)) * 1000n).toString()
  * OpenTelemetry SDK's batch processor does. Tracing never holds requests or the heap hostage.
  */
 export function registerTracing(app: FastifyInstance, o: OtlpOptions): () => Promise<void> {
-  let batch: Span[] = [];
+  const batch: Span[] = [];
   let dropped = 0;
   let inFlight: Promise<void> | null = null;
   const maxBatch = o.maxBatch ?? 200;
