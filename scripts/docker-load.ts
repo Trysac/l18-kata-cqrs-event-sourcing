@@ -137,7 +137,7 @@ const probe = (async () => {
 })();
 
 // 4. k6 (spec-pinned v2.3.0, checksum-verified by the spec's installer)
-const k6 = await installK6();
+const k6 = process.env.K6_BIN ?? (await installK6());
 const k6Out = join(repoRoot, "reports", "docker-load-k6.json");
 const k6Summary = join(repoRoot, "reports", "docker-load-k6-summary.json");
 mkdirSync(dirname(k6Out), { recursive: true });
