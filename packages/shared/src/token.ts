@@ -10,12 +10,19 @@ export interface Claims {
   exp: number;
 }
 
+/** Verified tokens kept per issuer; the oldest one leaves first. */
+export const MAX_VERIFIED_TOKENS = 10_000;
+/** Longer tokens are verified every time, so the cache stays within ~20 MB. */
+const MAX_CACHED_TOKEN_LENGTH = 1024;
+
 const b64url = (buf: Buffer | string) => Buffer.from(buf).toString("base64url");
 
 export class TokenIssuer {
   readonly kid: string;
   private readonly privateKey: KeyObject;
   private readonly publicJwk: Record<string, string>;
+  /** Exact token text -> its claims, only after a valid signature. A new issuer starts empty. */
+  private readonly verified = new Map<string, Readonly<Claims>>();
 
   constructor() {
     const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
@@ -52,8 +59,33 @@ export class TokenIssuer {
     return `${header}.${payload}.${b64url(signature)}`;
   }
 
-  /** Returns the claims of a valid token, or null. `exp` uses the wall clock (domain.md §2). */
-  verify(token: string): Claims | null {
+  /** How many verified tokens are cached now. */
+  get cachedTokens(): number {
+    return this.verified.size;
+  }
+
+  /**
+   * Returns the claims of a valid token, or null. `exp` uses the wall clock (domain.md §2) and is
+   * checked on every call; only the signature check is skipped for a token already verified.
+   */
+  verify(token: string): Readonly<Claims> | null {
+    const known = this.verified.get(token);
+    if (known) {
+      if (known.exp > Math.floor(Date.now() / 1000)) return known;
+      this.verified.delete(token);
+      return null;
+    }
+    const claims = this.verifySignature(token);
+    if (claims && token.length <= MAX_CACHED_TOKEN_LENGTH) {
+      if (this.verified.size >= MAX_VERIFIED_TOKENS) {
+        this.verified.delete(this.verified.keys().next().value!);
+      }
+      this.verified.set(token, claims);
+    }
+    return claims;
+  }
+
+  private verifySignature(token: string): Readonly<Claims> | null {
     const parts = token.split(".");
     if (parts.length !== 3) return null;
     const [h, p, s] = parts as [string, string, string];
@@ -79,7 +111,7 @@ export class TokenIssuer {
         return null;
       }
       if (claims.exp <= Math.floor(Date.now() / 1000)) return null;
-      return claims;
+      return Object.freeze(claims);
     } catch {
       return null;
     }
