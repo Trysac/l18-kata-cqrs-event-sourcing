@@ -11,7 +11,7 @@ agent. The sheet says `license: MIT` and `visibility: public`; the wave-4 rule s
 stay private until Miguel decides.
 
 ## Decision
-- The spec tag `spec-v1.0.0` (commit `63b4433`) is a `git archive` extracted at
+- The spec tag `spec-v1.0.0` (commit `153d8fc`) is a `git archive` extracted at
   `contract/katajam-spec`, read-only, pinned in `kata.config.json`.
 - `LICENSE` is MIT now, so making the repo public later needs no relicensing; visibility stays
   private and is `needs-miguel`.

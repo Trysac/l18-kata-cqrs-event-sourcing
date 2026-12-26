@@ -1,7 +1,7 @@
 # SPEC — L18 Kata CQRS + event sourcing
 
 Status: phase 1 approved by ADR (autonomous protocol §1). Contract: `r2-katajam-spec` tag `spec-v1.0.0`
-(commit `63b4433`), vendored read-only at `contract/katajam-spec` (OpenAPI, AsyncAPI, schemas, 46 Hurl
+(commit `153d8fc`), vendored read-only at `contract/katajam-spec` (OpenAPI, AsyncAPI, schemas, 46 Hurl
 scenarios, CS1-CS5, seed, reference oracle). Sources: L18 sheet, R2-comun, protocol v2.
 
 ## 1. Goal
