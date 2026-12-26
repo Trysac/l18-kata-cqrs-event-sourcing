@@ -3,6 +3,15 @@
 All notable changes to this kata. Versions follow semver; the KataJam contract it implements is
 pinned in `kata.config.json` (`spec-v1.0.0`).
 
+## [1.1.2] — 2026-12-26
+
+### Changed
+- The server keeps the tokens it has verified instead of checking the same signature in each request. The expiry is
+  still checked every time. In the container the vote p95 went from 151-154 ms to 101-121 ms (`docs/docker-phase.md`).
+
+### Fixed
+- `scripts/docker-load.ts` ignored `K6_BIN`, so the load profile could not run on Linux.
+
 ## [1.1.1] — 2026-12-16
 
 ### Fixed

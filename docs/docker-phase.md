@@ -319,3 +319,19 @@ D3 in the container on the Alpine stack with the fix: 200 VU x 5 min, quiet mach
 
 The vote p95 is still above 100 ms in the container. The remaining gap is the one the first
 amendment measured: the Docker Desktop port forward (~20 ms) and Node in the WSL VM.
+
+## D3 with the token cache (2026-12-26)
+
+Each request verified the Ed25519 signature of its token, 111 us of CPU. The server now keeps the tokens it has already
+verified and still checks the expiry of each request. Four runs of `judging-rush` in alternate order (200 VU x 3 min, the
+Linux build of k6 2.3.0 inside the WSL VM, a new stack each time; `evidence/token-cache/`):
+
+| code | req/s | vote p50 / p95 / p99 ms | leaderboard p95 ms | lag p95 ms (n) |
+|---|---|---|---|---|
+| v1.1.1 | 1934 | 106.5 / 150.9 / 184.4 | 106.9 | 104.3 (69) |
+| with the cache | 2644 | 81.2 / 121.2 / 149.6 | 78.4 | 73.3 (76) |
+| v1.1.1 | 1851 | 110.1 / 153.9 / 183.0 | 118.7 | 100.4 (68) |
+| with the cache | 2995 | 73.0 / 101.4 / 124.7 | 65.2 | 58.2 (86) |
+
+Every pair improves. The vote p95 is still above the 100 ms target in the container. The machine was not quiet, other
+builds were running, so these figures compare the two versions with each other and not with the previous sections.

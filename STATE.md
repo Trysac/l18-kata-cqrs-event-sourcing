@@ -1,6 +1,6 @@
 # Kata CQRS + event sourcing — state
 
-Last update: 2026-12-22 (D3 amendment 2: no 5 min slowdown on a quiet host, heap growth per event fixed (E130), container vote p95 126.8 ms. Before that, wave 3 done: vulnerability sweep to 0 Critical / 0 High in both images and the tracked files via Alpine bases, ADR-0025; T17 C1/C2/A10 closed, E128; ADR-0019 accepted; D3 gap broken down, no change kept). Before that, 2026-12-21 (wave 2 done: ADR-0023 and ADR-0024 accepted; final image acceptance 59/59; D3 1 336.9 req/s, vote p95 2.42 s -> 302 ms (host 61-92 ms), lag p95 215 ms; D4 boot 20.2 -> 14.0 s, recorded not gated; E125-E127 fixed)
+Last update: 2026-12-26 (verified tokens are cached: container vote p95 101-121 ms against 151-154 ms before, 100 ms target still not met, v1.1.2. Before that, D3 amendment 2: no 5 min slowdown on a quiet host, heap growth per event fixed (E130), container vote p95 126.8 ms. Before that, wave 3 done: vulnerability sweep to 0 Critical / 0 High in both images and the tracked files via Alpine bases, ADR-0025; T17 C1/C2/A10 closed, E128; ADR-0019 accepted; D3 gap broken down, no change kept). Before that, 2026-12-21 (wave 2 done: ADR-0023 and ADR-0024 accepted; final image acceptance 59/59; D3 1 336.9 req/s, vote p95 2.42 s -> 302 ms (host 61-92 ms), lag p95 215 ms; D4 boot 20.2 -> 14.0 s, recorded not gated; E125-E127 fixed)
 Phase: F6 + E8 (v1.1.0: Redpanda + Redis integration, ADR-0021, proven 2026-12-14)
 Phase: F6 — v1.0.0 released; Docker phase and waves 2-3 done; publication (making the repo public) waits on Miguel
 
